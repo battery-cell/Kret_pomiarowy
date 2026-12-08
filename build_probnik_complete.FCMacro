@@ -1,0 +1,1105 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Kret Pomiarowy - Complete Soil Probing Tool Generator for FreeCAD
+=================================================================
+Continues directly from Probnik.FCStd (250x600x6 mm backplate, 4x HGR15R 300mm rails,
+HGH15CA carriage, 500mm linear actuator, diagonal side support Body002) and completes
+the full soil probing & 7-in-1 measuring station adapted from AI_gen_referance.FCStd.
+
+Key engineering fixes applied over AI_gen_referance.FCStd:
+  1. 500mm Actuator Kinematics: Adds a bolted 6mm Upper Actuator Mast Tower on Body001's
+     top ears (Y=600..640) with a non-crushing Ø29mm barrel guide collar and Ø6mm rear
+     clevis pin at Y=1190, allowing full 424mm Z-travel without colliding with the carriage
+     or driving the actuator rod into the soil.
+  2. Flush Stepped Cutting Tip: Replaces the protruding 76x54 flange with a flush 60x40
+     cutting shoe (internal slip-fit spigot + 4x flush M5 radial screws + internal core
+     release step) so it passes cleanly through the 70x50mm flap-support window (5mm
+     clearance per side) with minimal soil drag.
+  3. Unified Lower Subframe: Routes the flap support & MGN12H X-rail mount below Y=0
+     so the Z-carriage plate sweeps the full 0..600mm rail length with zero collision,
+     while clearing Body002 (and a mirrored right-side brace) cleanly.
+  4. Open Soil Dump Zone: Bottom subframe opens cleanly under the cup's right-side
+     travel so the DS3225 servo can swing the bottom dump flap open 85° after sensing.
+
+Usage inside FreeCAD:
+  Macro -> Macros -> select build_probnik_complete.FCMacro -> Execute
+  (Or run via FreeCADCmd: freecadcmd build_probnik_complete.FCMacro)
+
+Coordinate Convention (matches Probnik.FCStd Body001 local frame):
+  X = Left-Right width (0..250 mm, centerline Xc = 125.0 mm)
+  Y = Vertical height along Z-mast (0 = bottom of backplate, 600 = top of rails)
+  Z = Back-to-Front depth (0 = rear of backplate, 6 = rail mount face, +Z = forward)
+"""
+
+import os
+import math
+import FreeCAD as App
+import Part
+
+# ==============================================================================
+# 1. PARAMETRIC CONFIGURATION (Edit these values & re-run macro to update!)
+# ==============================================================================
+PARAMS = {
+    # --- File paths ---
+    "INPUT_FILE": "/home/lemon/freecadprojects/Kret_pomiarowy/Probnik.FCStd",
+    "OUTPUT_FILE": "/home/lemon/freecadprojects/Kret_pomiarowy/Probnik_Complete.FCStd",
+    "SAVE_OUTPUT": True,          # Saves Probnik_Complete.FCStd (never overwrites Probnik.FCStd)
+    "EXPORT_STEP": False,         # Set True to also export manufacturing STEP files to ./step_export/
+
+    # --- Kinematic Pose Preview (change to inspect travel & clearances!) ---
+    "STROKE_Z_PREVIEW": 0.0,      # Main Z downward stroke: 0.0 (retracted) .. 424.0 (full depth)
+    "PLUNGER_STROKE_PREVIEW": 0.0,# Plunger downward stroke: 0.0 (retracted) .. 310.0 (ejecting core)
+    "CUP_X_OFFSET": 0.0,          # Cup X-slide: 0.0 (under probe) .. 190.0 (engaged on 7-in-1 sensor)
+    "FLAP_OPEN_DEG": 0.0,         # Bottom dump flap angle: 0.0 (closed) .. 85.0 (open dump)
+
+    # --- Existing Probnik.FCStd Backplate & Rails (do not change unless Body001 changed) ---
+    "BACKPLATE_W": 250.0,
+    "BACKPLATE_H": 600.0,
+    "BACKPLATE_T": 6.0,
+    "RAIL_X_L": 20.0,             # Left HGR15R centerline X
+    "RAIL_X_R": 230.0,            # Right HGR15R centerline X
+    "HGH15_H": 28.0,              # HIWIN HGH15CA total height from rail base to mounting face
+    "HGH15_L": 61.4,              # HIWIN HGH15CA total length including end seals
+    "HGH15_HOLE_DX": 26.0,        # M4 mounting pitch across X (+-13.0)
+    "HGH15_HOLE_DY": 26.0,        # M4 mounting pitch along Y (17.7 & 43.7 in local carriage)
+    "HGH15_HOLE_Y_CENTER": 30.7,  # Center of M4 holes in HGH15 local Y
+
+    # --- Z-Carriage Plate (02) ---
+    "CARR_PITCH_Y": 110.0,        # Center-to-center Y spacing between lower & upper HGH15CA pairs
+    "CARR_PLATE_W": 246.0,        # X in [2, 248] -> 2mm clear of Body002 at X<=0
+    "CARR_PLATE_H": 176.0,        # Travel = 600 - 176 = 424 mm
+    "CARR_PLATE_T": 6.0,          # 6mm steel plate (Z in [34, 40])
+    "SHELF_T": 8.0,               # 8mm steel horizontal probe shelf
+    "SHELF_W": 110.0,             # Shelf width in X
+    "SHELF_LOCAL_Y": 100.0,       # Shelf bottom height above carriage plate bottom (424+100=524)
+
+    # --- Main 500mm Actuator & Upper Mast Tower (01B) ---
+    "ACT_Z_CENTER": 22.0,         # Centerline Z of actuator rod/barrel (clears backplate Z=6 & plate Z=34)
+    "ACT_BODY_PIN_TO_END": 582.0, # Exact measured distance on 500mm Body (Y=+9 to Y=-573)
+    "ACT_TOP_PIN_Y": 1222.0,      # Rear clevis pin Y (barrel end at 1222-582=640, clears Body001 top ears!)
+    "ACT_CARR_PIN_LOCAL_Y": 152.0,# Rod clevis pin Y above carriage plate bottom (424+152=576 retracted)
+    "ACT_PIN_D": 6.2,             # Ø6mm clevis pin clearance hole
+    "TOWER_PLATE_T": 6.0,         # 6mm laser-cut steel mast tower plates
+
+    # --- Probe Tube (03), Flush Cutting Tip (04), Plunger (05) ---
+    "PROBE_Z_CENTER": 95.0,       # Probe axis Z (89mm from backplate front, matching AI_gen_referance)
+    "PROBE_W": 60.0,              # 60x40x2 stainless 304 RHS outer width (X)
+    "PROBE_D": 40.0,              # 60x40x2 stainless 304 RHS outer depth (Z)
+    "PROBE_WALL": 2.0,            # 2mm tube wall
+    "PROBE_TIP_BOT_Y": 130.0,     # Retracted tip bottom Y (19mm above cup top Y=111)
+    "TIP_EXPOSED_H": 26.0,        # Exposed cutting tip height (Y=130..156)
+    "TIP_SPIGOT_H": 14.0,         # Internal slip-fit spigot inside tube (Y=156..170)
+    "PLUNGER_H": 62.0,            # Plunger + brush seat height
+    "PLUNGER_ACT_LEN": 320.0,     # Reference 500N plunger actuator body length
+
+    # --- Measuring Cup (06), Membrane Frame (07), Dump Flap (08) ---
+    "CUP_BOT_Y": 6.0,             # Sits on top of dump flap (Y=1..6)
+    "CUP_CHAMBER_H": 72.0,        # Vertical soil chamber height (Y=6..78)
+    "CUP_FUNNEL_H": 33.0,         # Flared top funnel height (Y=78..111)
+    "CUP_CHAMBER_W": 76.0,        # Outer X width (inner 68mm)
+    "CUP_CHAMBER_D": 56.0,        # Outer Z depth (inner 48mm)
+    "CUP_TOP_W": 92.0,            # Outer top funnel X width
+    "CUP_TOP_D": 64.0,            # Outer top funnel Z depth (clears diagonal brace by 6.8mm!)
+    "CUP_WALL": 4.0,              # 3D-printed ASA wall thickness
+    "MEMBRANE_WIN_Z": 44.0,       # Needle entry window width along Z
+    "MEMBRANE_WIN_Y": 24.0,       # Needle entry window height along Y
+    "FLAP_T": 5.0,                # Dump flap plate thickness (Y=1..6)
+
+    # --- Lower Subframe (09), X-Axis MGN12H Rail (10), 7-in-1 Sensor (11) ---
+    "SUBFRAME_T": 6.0,            # 6mm steel lower subframe (bottom deck Y=-6..0)
+    "PROBE_PASS_W": 70.0,         # Probe pass-through window width (60 + 2x5mm clearance!)
+    "PROBE_PASS_D": 50.0,         # Probe pass-through window depth (40 + 2x5mm clearance!)
+    "X_RAIL_LEN": 400.0,          # MGN12H X-axis linear rail length
+    "X_RAIL_X_START": 55.0,       # Rail runs X=55..455
+    "X_RAIL_Y_CENTER": 42.0,      # Rail vertical center (clears diagonal brace!)
+    "X_RAIL_Z_BACK": 144.0,       # Rail rear face on bar (bar Z=144..150, uprights Z=150..156, rail Z=136..144)
+    "SENSOR_X_FRONT": 370.0,      # Front face of 7-in-1 sensor body (needles X=300..370)
+    "SENSOR_BODY_L": 70.0,        # Sensor body length along X (370..440)
+    "SENSOR_BODY_W": 45.0,        # Sensor body width along Z (95 +- 22.5)
+    "SENSOR_BODY_H": 18.0,        # Sensor body thickness along Y
+    "SENSOR_NEEDLE_L": 70.0,      # 3 stainless needles length
+    "SENSOR_NEEDLE_D": 3.0,       # Needle diameter
+    "SENSOR_NEEDLE_PITCH": 13.0,  # Spacing along Z (-13, 0, +13)
+}
+
+GENERATED_TAG = "KRET_GEN_"
+
+
+# ==============================================================================
+# 2. GEOMETRY & FREECAD COMPATIBILITY HELPERS
+# ==============================================================================
+def set_color(obj, rgb, transparency=0):
+    """Safely apply color/transparency across FreeCAD 0.21, 1.0, 1.1, and 27.1."""
+    if not App.GuiUp or not hasattr(obj, "ViewObject") or obj.ViewObject is None:
+        return
+    vo = obj.ViewObject
+    try:
+        if hasattr(vo, "ShapeAppearance") and hasattr(App, "Material"):
+            mat = App.Material()
+            mat.DiffuseColor = (float(rgb[0]), float(rgb[1]), float(rgb[2]), 0.0)
+            vo.ShapeAppearance = (mat,)
+        elif hasattr(vo, "ShapeColor"):
+            vo.ShapeColor = (float(rgb[0]), float(rgb[1]), float(rgb[2]))
+    except Exception:
+        try:
+            vo.ShapeColor = (float(rgb[0]), float(rgb[1]), float(rgb[2]))
+        except Exception:
+            pass
+    try:
+        vo.Transparency = int(transparency)
+    except Exception:
+        pass
+
+
+def box(x0, y0, z0, dx, dy, dz):
+    """Create a box from corner (x0, y0, z0) with extents (dx, dy, dz)."""
+    return Part.makeBox(dx, dy, dz, App.Vector(x0, y0, z0))
+
+
+def box_centered_xz(xc, y0, zc, dx, dy, dz):
+    """Create a box centered at (xc, zc) starting at y0 with height dy."""
+    return Part.makeBox(dx, dy, dz, App.Vector(xc - dx / 2.0, y0, zc - dz / 2.0))
+
+
+def cyl(x, y, z, ax, ay, az, r, h):
+    """Create a cylinder at base (x, y, z) along direction (ax, ay, az)."""
+    return Part.makeCylinder(r, h, App.Vector(x, y, z), App.Vector(ax, ay, az))
+
+
+def rect_wire_xz(xc, y, zc, w, d):
+    """Closed rectangular wire in XZ plane at height y."""
+    hw, hd = w / 2.0, d / 2.0
+    pts = [
+        App.Vector(xc - hw, y, zc - hd),
+        App.Vector(xc + hw, y, zc - hd),
+        App.Vector(xc + hw, y, zc + hd),
+        App.Vector(xc - hw, y, zc + hd),
+        App.Vector(xc - hw, y, zc - hd),
+    ]
+    return Part.makePolygon(pts)
+
+
+def prism_yz(x0, thickness, yz_pts):
+    """Extrude a 2D polygon in the YZ plane along +X by thickness."""
+    pts = [App.Vector(x0, y, z) for (y, z) in yz_pts]
+    if pts[0] != pts[-1]:
+        pts.append(pts[0])
+    face = Part.Face(Part.makePolygon(pts))
+    return face.extrude(App.Vector(thickness, 0, 0))
+
+
+def prism_xy(z0, thickness, xy_pts):
+    """Extrude a 2D polygon in the XY plane along +Z by thickness."""
+    pts = [App.Vector(x, y, z0) for (x, y) in xy_pts]
+    if pts[0] != pts[-1]:
+        pts.append(pts[0])
+    face = Part.Face(Part.makePolygon(pts))
+    return face.extrude(App.Vector(0, 0, thickness))
+
+
+def add_part_feature(doc, group, name, label, shape, color, transparency=0):
+    """Add a Part::Feature into an App::Part container with consistent naming."""
+    obj = doc.addObject("Part::Feature", GENERATED_TAG + name)
+    obj.Label = label
+    obj.Shape = shape
+    group.addObject(obj)
+    set_color(obj, color, transparency)
+    return obj
+
+
+def cleanup_previous_generated(doc):
+    """Remove all objects previously generated by this macro so it is 100% idempotent."""
+    to_remove = [o.Name for o in doc.Objects if o.Name.startswith(GENERATED_TAG)]
+    for name in reversed(to_remove):
+        if doc.getObject(name) is not None:
+            doc.removeObject(name)
+
+
+def clone_part_shape_compound(doc, source_part):
+    """Build a single compound shape from an App::Part (e.g., HGH15) for crisp carriage clones."""
+    shapes = []
+    for child in getattr(source_part, "Group", []):
+        if hasattr(child, "Shape") and not child.Shape.isNull():
+            shapes.append(child.Shape.copy())
+    if not shapes:
+        return None
+    return Part.makeCompound(shapes)
+
+
+# ==============================================================================
+# 3. PART BUILDERS (All coordinates in Body001 backplate local frame!)
+# ==============================================================================
+def build_upper_actuator_mast_tower(P):
+    """
+    01B_Upper_Actuator_Mast_Tower_6mm:
+    Bolted 6mm steel U-tower mounting onto the REAR face (Z=-6..0) of Body001's top ears
+    & upper backplate (Y=555..640) — completely clear of the moving Z-carriage plate!
+    Holds:
+      - Non-crushing Ø29mm lateral barrel guide collar at Y=646..664, Z=22
+      - Wide 44mm inner throat clearing the 40mm top actuator gearbox (Y=1110..1215)
+      - Top Ø6.2mm rear clevis pin holes (20mm gap) at Y=1222, Z=22 (takes 100% of 1500N thrust!)
+    """
+    xc = P["BACKPLATE_W"] / 2.0  # 125.0
+    t = P["TOWER_PLATE_T"]       # 6.0
+    z_act = P["ACT_Z_CENTER"]    # 22.0
+    y_pin = P["ACT_TOP_PIN_Y"]   # 1222.0
+    y_top = y_pin + 18.0         # 1240.0
+    y_bot = 555.0                # 85mm bolted overlap onto rear of Body001
+
+    # 1. Rear mounting base plate bolted to REAR face of Body001 (Z=-6..0, zero carriage conflict!)
+    base = box(78.0, y_bot, -t, 94.0, 85.0, t)
+
+    # 2. Continuous rear spine plate rising from Y=640 to Y=y_top at Z=-6..0 (clears gearbox Z_min=2.0!)
+    gap_box = 44.0               # Clears 40mm actuator gearbox (X in [105, 145]) by 2mm/side!
+    spine_w = gap_box + 2 * t    # 56.0 (X in [97, 153])
+    spine = box(xc - spine_w / 2.0, 640.0, -t, spine_w, y_top - 640.0, t)
+
+    # 3. Twin continuous side plates rising from Y=640 to Y=y_top, Z=-6..36 (outside 44mm gearbox gap!)
+    side_z_front = z_act + 14.0  # 36.0
+    side_l = box(xc - gap_box / 2.0 - t, 640.0, -t, t, y_top - 640.0, side_z_front + t)
+    side_r = box(xc + gap_box / 2.0,     640.0, -t, t, y_top - 640.0, side_z_front + t)
+
+    # 4. Rear stiffening ribs behind Body001 (Z=-26..-6, Y=555..640) tying side walls down into base
+    rib_l = prism_yz(xc - gap_box / 2.0 - t, t, [(555.0, -t), (640.0, -t), (640.0, -26.0), (585.0, -26.0)])
+    rib_r = prism_yz(xc + gap_box / 2.0,     t, [(555.0, -t), (640.0, -t), (640.0, -26.0), (585.0, -26.0)])
+
+    # 5. Top inner clevis bosses (narrow gap from 44mm to 20mm strictly around the 18mm rear lug Y=1213..1238!)
+    pad_l = box(xc - gap_box / 2.0, y_pin - 9.0, z_act - 13.0, 12.0, 25.0, 26.0)
+    pad_r = box(xc + 10.0,          y_pin - 9.0, z_act - 13.0, 12.0, 25.0, 26.0)
+
+    # 6. Lower non-crushing barrel guide bridge at Y=650..668 (above barrel end cap Y=640..646!)
+    guide_blk = box(xc - gap_box / 2.0 - t, 650.0, z_act - 16.0, gap_box + 2 * t, 18.0, 32.0)
+
+    tower = base.fuse([spine, side_l, side_r, rib_l, rib_r, pad_l, pad_r, guide_blk])
+
+    # Cut Ø29.2mm non-crushing barrel guide bore + rear wire-channel relief slot (clears actuator rear rib!)
+    tower = tower.cut(cyl(xc, 645.0, z_act, 0, 1, 0, 14.6, 30.0))
+    tower = tower.cut(box(xc - 14.5, 645.0, 2.0, 29.0, 30.0, z_act - 2.0))
+
+    # Cut Ø6.2mm rear clevis pin hole along X at (xc, y_pin, z_act)
+    tower = tower.cut(cyl(xc - 35.0, y_pin, z_act, 1, 0, 0, P["ACT_PIN_D"] / 2.0, 70.0))
+
+    # Cut 6x Ø6.5mm M6 mounting holes through rear base plate
+    for hx in (90.0, 160.0):
+        for hy in (575.0, 612.0, 628.0):
+            tower = tower.cut(cyl(hx, hy, -t - 2.0, 0, 0, 1, 3.25, t + 4.0))
+
+    # Cut 4 weight-reduction windows in the tall spine
+    for wy in (700.0, 810.0, 920.0, 1030.0):
+        tower = tower.cut(box(xc - 13.0, wy, -t - 1.0, 26.0, 75.0, t + 2.0))
+
+    return tower.removeSplitter()
+
+
+def build_carriage_plate_and_bracket(P):
+    """
+    02_Carriage_Plate_and_Bracket_6mm:
+    Built in carriage-local Y (plate bottom at Y=0, plate top at Y=176).
+    The entire Z-carriage App::Part is placed at Y = (600 - 176) - STROKE_Z_PREVIEW!
+    Includes:
+      - 246x176x6mm main carriage plate (Z=34..40) with 16x Ø4.5mm M4 HGH15CA holes
+      - Rear actuator clevis ears (Z=10..34, Ø6.2mm pin at Z=22, Y_local=152)
+      - Front 110x93x8mm horizontal probe shelf (Z=40..133, Y_local=100..108)
+        with Ø28mm central plunger-rod bore and 4x Ø6.5mm M6 probe-flange holes
+      - 2x tapered 6mm triangular side stiffener gussets (Y_local=14..100 -> clears flap support!)
+      - Top 500N plunger actuator mounting ears / flange collar (Y_local=108..136)
+    """
+    xc = P["BACKPLATE_W"] / 2.0       # 125.0
+    pw = P["CARR_PLATE_W"]            # 246.0
+    ph = P["CARR_PLATE_H"]            # 176.0
+    pt = P["CARR_PLATE_T"]            # 6.0
+    z_back = P["BACKPLATE_T"] + P["HGH15_H"]  # 34.0
+    z_front = z_back + pt             # 40.0
+    z_probe = P["PROBE_Z_CENTER"]     # 95.0
+    y_sh = P["SHELF_LOCAL_Y"]         # 100.0
+    sh_t = P["SHELF_T"]               # 8.0
+    sh_w = P["SHELF_W"]               # 110.0
+    sh_z_end = z_probe + 38.0         # 133.0
+
+    # 1. Main vertical plate (X in [2, 248], Y in [0, 176], Z in [34, 40])
+    plate = box(xc - pw / 2.0, 0.0, z_back, pw, ph, pt)
+
+    # 2. Horizontal probe mounting shelf (X in [70, 180], Y in [100, 108], Z in [40, 133])
+    shelf = box(xc - sh_w / 2.0, y_sh, z_front, sh_w, sh_t, sh_z_end - z_front)
+
+    # 3. Twin tapered 6mm stiffener gussets below shelf (start at Y_local=14mm so zero flap-support hit!)
+    gusset_pts = [
+        (14.0, z_front),
+        (y_sh, z_front),
+        (y_sh, sh_z_end - 3.0),
+        (y_sh - 12.0, sh_z_end - 3.0),
+        (14.0, z_front + 14.0),
+    ]
+    g_l = prism_yz(xc - sh_w / 2.0, 6.0, gusset_pts)
+    g_r = prism_yz(xc + sh_w / 2.0 - 6.0, 6.0, gusset_pts)
+
+    # 4. Upper stiffener ribs above shelf (Y=108..170) tying shelf into top of carriage plate
+    up_rib_pts = [
+        (y_sh + sh_t, z_front),
+        (ph - 4.0, z_front),
+        (ph - 4.0, z_front + 16.0),
+        (y_sh + sh_t, z_probe - 20.0),
+    ]
+    ur_l = prism_yz(xc - sh_w / 2.0, 6.0, up_rib_pts)
+    ur_r = prism_yz(xc + sh_w / 2.0 - 6.0, 6.0, up_rib_pts)
+
+    # 5. Rear clevis ears for 500mm actuator rod (rod flat eye is ~19.1mm wide -> 20.5mm gap!)
+    # Ears sit at X = xc - 16.25..xc - 10.25 and X = xc + 10.25..xc + 16.25, Z in [11, 34]
+    y_pin = P["ACT_CARR_PIN_LOCAL_Y"]  # 152.0
+    z_act = P["ACT_Z_CENTER"]          # 22.0
+    ear_h = 32.0
+    ear_l = box(xc - 16.25, y_pin - ear_h / 2.0, z_act - 11.0, 6.0, ear_h, z_back - (z_act - 11.0))
+    ear_r = box(xc + 10.25, y_pin - ear_h / 2.0, z_act - 11.0, 6.0, ear_h, z_back - (z_act - 11.0))
+
+    # 6. Plunger actuator 500N mounting collar on top of shelf (Ø46 OD, Ø34.5 ID, 24mm tall)
+    plunger_collar = cyl(xc, y_sh + sh_t, z_probe, 0, 1, 0, 23.0, 24.0)
+
+    shape = plate.fuse([shelf, g_l, g_r, ur_l, ur_r, ear_l, ear_r, plunger_collar])
+
+    # --- Cutouts & Bolt Holes ---
+    # A. 16x Ø4.5mm M4 holes for 4x HGH15CA carriages
+    y_c_low = (ph - P["CARR_PITCH_Y"]) / 2.0   # 33.0
+    y_c_high = y_c_low + P["CARR_PITCH_Y"]     # 143.0
+    for rx in (P["RAIL_X_L"], P["RAIL_X_R"]):
+        for yc in (y_c_low, y_c_high):
+            for dx in (-P["HGH15_HOLE_DX"] / 2.0, P["HGH15_HOLE_DX"] / 2.0):
+                for dy in (-P["HGH15_HOLE_DY"] / 2.0, P["HGH15_HOLE_DY"] / 2.0):
+                    shape = shape.cut(cyl(rx + dx, yc + dy, z_back - 2.0, 0, 0, 1, 2.25, pt + 4.0))
+
+    # B. Rear clevis Ø6.2mm pin hole along X
+    shape = shape.cut(cyl(xc - 25.0, y_pin, z_act, 1, 0, 0, P["ACT_PIN_D"] / 2.0, 50.0))
+
+    # C. Plunger actuator bore: Ø34.5mm seat inside collar + Ø28.0mm pass-through through shelf
+    shape = shape.cut(cyl(xc, y_sh + sh_t + 2.0, z_probe, 0, 1, 0, 17.25, 30.0))
+    shape = shape.cut(cyl(xc, y_sh - 2.0, z_probe, 0, 1, 0, 14.0, sh_t + 10.0))
+    # Pinch/set-screw hole M5 in collar front
+    shape = shape.cut(cyl(xc, y_sh + sh_t + 12.0, z_probe, 0, 0, 1, 2.5, 30.0))
+
+    # D. 4x Ø6.5mm (M6) probe flange bolt holes (+-41mm X, +-29mm Z around probe axis)
+    for dx in (-41.0, 41.0):
+        for dz in (-29.0, 29.0):
+            shape = shape.cut(cyl(xc + dx, y_sh - 2.0, z_probe + dz, 0, 1, 0, 3.25, sh_t + 4.0))
+
+    # E. Weight-reduction cutouts in main plate (left & right of gussets, clear of carriages)
+    shape = shape.cut(box(44.0, 30.0, z_back - 1.0, 20.0, 116.0, pt + 2.0))
+    shape = shape.cut(box(186.0, 30.0, z_back - 1.0, 20.0, 116.0, pt + 2.0))
+
+    return shape.removeSplitter()
+
+
+def build_probe_tube(P, y_plate_ret):
+    """
+    03_Probe_Tube_304_60x40x2 (in carriage-local Y!):
+    304 stainless rectangular hollow tube 60x40x2mm, welded 96x70x6mm top flange,
+    and 4x lower flush countersunk M5 holes for the flush cutting shoe.
+    """
+    xc = P["BACKPLATE_W"] / 2.0
+    z_probe = P["PROBE_Z_CENTER"]
+    pw, pd, wall = P["PROBE_W"], P["PROBE_D"], P["PROBE_WALL"]
+
+    # Local Y in carriage frame:
+    y_top = P["SHELF_LOCAL_Y"]                                   # 100.0 (mates to bottom of shelf)
+    y_bot = (P["PROBE_TIP_BOT_Y"] + P["TIP_EXPOSED_H"]) - y_plate_ret  # 156 - 424 = -268.0
+    tube_len = y_top - y_bot                                     # 368.0 mm
+
+    # Outer & inner tube
+    outer = box_centered_xz(xc, y_bot, z_probe, pw, tube_len, pd)
+    inner = box_centered_xz(xc, y_bot - 1.0, z_probe, pw - 2 * wall, tube_len + 2.0, pd - 2 * wall)
+    tube = outer.cut(inner)
+
+    # Top welded mounting flange 96x70x6mm (matching carriage shelf holes +-41 x +-29)
+    flange = box_centered_xz(xc, y_top - 6.0, z_probe, 96.0, 6.0, 70.0)
+    flange = flange.cut(box_centered_xz(xc, y_top - 7.0, z_probe, pw - 2 * wall, 8.0, pd - 2 * wall))
+
+    shape = tube.fuse(flange)
+
+    # 4x Ø6.5mm M6 holes in top flange
+    for dx in (-41.0, 41.0):
+        for dz in (-29.0, 29.0):
+            shape = shape.cut(cyl(xc + dx, y_top - 8.0, z_probe + dz, 0, 1, 0, 3.25, 10.0))
+
+    # 4x M5 radial mounting holes (Ø5.5mm) near bottom for flush cutting tip spigot
+    y_screw = y_bot + 7.0
+    for dx in (-16.0, 16.0):
+        shape = shape.cut(cyl(xc + dx, y_screw, z_probe - pd / 2.0 - 2.0, 0, 0, 1, 2.75, pd + 4.0))
+
+    return shape.removeSplitter()
+
+
+def build_cutting_tip_flush(P, y_plate_ret):
+    """
+    04_Cutting_Tip_Flush_Stepped (in carriage-local Y!):
+    Hardened flush 60x40 cutting shoe (ZERO protruding flange!):
+      - Exposed body: 26mm tall (60x40 outer), bottom 10mm beveled at ~30 deg to sharp edge
+      - Internal stepped core-release bore: 52x32 cutting throat widening to 55.6x35.6
+        above 10mm so the soil core glides up with minimal wall friction!
+      - Internal slip-fit spigot: 55.6x35.6x14mm slipping inside the 60x40x2 tube,
+        with 4x M5 (Ø4.2mm tap) holes aligning with the probe tube's radial screws.
+    """
+    xc = P["BACKPLATE_W"] / 2.0
+    z_probe = P["PROBE_Z_CENTER"]
+    pw, pd = P["PROBE_W"], P["PROBE_D"]
+    iw, id_ = pw - 2 * P["PROBE_WALL"] - 0.4, pd - 2 * P["PROBE_WALL"] - 0.4  # 55.6 x 35.6 slip fit
+
+    y_bot = P["PROBE_TIP_BOT_Y"] - y_plate_ret                   # 130 - 424 = -294.0
+    y_join = y_bot + P["TIP_EXPOSED_H"]                          # -268.0
+    y_bevel = y_bot + 10.0                                       # -284.0
+    y_spig_top = y_join + P["TIP_SPIGOT_H"]                      # -254.0
+
+    # Lower exterior bevel loft (sharp 54x34 cutting lip flaring up to full 60x40 at y_bevel)
+    w_lip_out = rect_wire_xz(xc, y_bot, z_probe, 54.0, 34.0)
+    w_full_out = rect_wire_xz(xc, y_bevel, z_probe, pw, pd)
+    bevel_ext = Part.makeLoft([w_lip_out, w_full_out], True, True)
+
+    # Upper exposed flush body (60x40)
+    upper_ext = box_centered_xz(xc, y_bevel, z_probe, pw, y_join - y_bevel, pd)
+
+    # Internal slip-fit spigot inside tube
+    spigot = box_centered_xz(xc, y_join, z_probe, iw, P["TIP_SPIGOT_H"], id_)
+
+    outer = bevel_ext.fuse([upper_ext, spigot])
+
+    # Stepped internal cavity:
+    #   - Cutting throat (y_bot..y_bevel): 52.0 x 32.0 mm (creates 1.8mm core-release step!)
+    #   - Upper bore (y_bevel..y_spig_top): 51.6 x 31.6? No, WIDENS to 53.6 x 33.6 mm!
+    #     Wait: spigot outer is 55.6x35.6 -> 2mm spigot wall -> inner bore 51.6x31.6!
+    #     So cutting throat = 49.0 x 29.0 mm (1.3mm relief step all around into 51.6x31.6 bore!)
+    throat = box_centered_xz(xc, y_bot - 1.0, z_probe, 49.0, 11.5, 29.0)
+    upper_bore = box_centered_xz(xc, y_bevel, z_probe, 51.6, (y_spig_top - y_bevel) + 1.0, 31.6)
+    shape = outer.cut(throat).cut(upper_bore)
+
+    # 4x M5 tap holes (Ø4.2mm) in spigot matching probe tube radial screws
+    y_screw = y_join + 7.0
+    for dx in (-16.0, 16.0):
+        shape = shape.cut(cyl(xc + dx, y_screw, z_probe - pd / 2.0, 0, 0, 1, 2.1, pd))
+
+    return shape.removeSplitter()
+
+
+def build_plunger_and_brush_seat(P, y_plate_ret):
+    """
+    05_Plunger_and_Brush_Seat (in carriage-local Y, offset by -PLUNGER_STROKE_PREVIEW!):
+    Slides inside 56x36mm probe bore:
+      - 53x33mm body (1.5mm radial clearance)
+      - Recessed 5x5mm perimeter groove for strip-brush / PTFE scraper wiper
+      - Lower chamfered soil-pushing plate (50x30mm)
+      - Top clevis fork with Ø8.2mm pin hole for 500N plunger actuator rod
+    """
+    xc = P["BACKPLATE_W"] / 2.0
+    z_probe = P["PROBE_Z_CENTER"]
+    # Retracted position: just below top flange inside tube
+    y_top = P["SHELF_LOCAL_Y"] - 14.0 - P["PLUNGER_STROKE_PREVIEW"]  # 86.0 when retracted
+    y_bot = y_top - P["PLUNGER_H"]                                   # 24.0
+
+    # Lower scraper foot (Y = y_bot .. y_bot + 14)
+    foot = box_centered_xz(xc, y_bot, z_probe, 53.0, 14.0, 33.0)
+    # Recessed brush-seat waist (Y = y_bot + 14 .. y_bot + 28, inset 4mm all around -> 45x25)
+    brush_core = box_centered_xz(xc, y_bot + 14.0, z_probe, 45.0, 14.0, 25.0)
+    # Upper guide piston (Y = y_bot + 28 .. y_bot + 40)
+    upper_piston = box_centered_xz(xc, y_bot + 28.0, z_probe, 53.0, 12.0, 33.0)
+    # Top clevis fork (Y = y_bot + 40 .. y_top, 22mm tall, twin 6mm ears with 14mm gap)
+    ear_l = box(xc - 13.0, y_bot + 40.0, z_probe - 10.0, 6.0, 22.0, 20.0)
+    ear_r = box(xc + 7.0,  y_bot + 40.0, z_probe - 10.0, 6.0, 22.0, 20.0)
+
+    shape = foot.fuse([brush_core, upper_piston, ear_l, ear_r])
+    # Ø8.2mm clevis pin hole along X
+    shape = shape.cut(cyl(xc - 20.0, y_top - 10.0, z_probe, 1, 0, 0, 4.1, 40.0))
+    return shape.removeSplitter()
+
+
+def build_lower_subframe_and_flap_support(P):
+    """
+    09_Lower_Subframe_and_Flap_Support_6mm:
+    Unified 6mm steel lower subframe bolted to bottom of Body001 (Z=6..12, Y=0..34).
+    - Rear mounting flange stays at Z=6..12 (22mm BEHIND carriage plate Z=34..40!).
+    - Bottom structural deck sits at Y=-6..0 (strictly BELOW carriage travel Y>=0!).
+    - Under the probe (X in [70, 180]): provides a rock-solid bearing rim supporting the
+      bottom dump flap against 500N compaction force, WITH a 70x50mm central cutout
+      (X in [90, 160], Z in [70, 120]) giving 5mm clearance all around the 60x40 flush probe!
+    - Right of X=180 (X in [180, 365]): OPEN dump zone so the dump flap swings open 85° freely!
+    - Front rail-mount uprights at Z=150..156 rise to Y=54 to carry the 400mm MGN12H rail beam!
+    """
+    xc = P["BACKPLATE_W"] / 2.0  # 125.0
+    t = P["SUBFRAME_T"]          # 6.0
+    z_front = P["BACKPLATE_T"]   # 6.0
+    z_probe = P["PROBE_Z_CENTER"]# 95.0
+    z_rail_back = P["X_RAIL_Z_BACK"]   # 144.0 (MGN12H rail Z=136..144, bar Z=144..150)
+    z_up_back = z_rail_back + 6.0      # 150.0 (uprights sit behind bar at Z=150..156 -> zero overlap!)
+    y_rail_top = P["X_RAIL_Y_CENTER"] + 12.0  # 54.0
+
+    # 1. Rear bolt flange against Body001 front face (X in [55, 195], Y in [-6, 34], Z in [6, 12])
+    # Clear of lower HGR15R rails (left rail max X=27.5, right rail min X=222.5!)
+    rear_flange = box(55.0, -t, z_front, 140.0, 34.0 + t, t)
+
+    # 2. Flap-support horizontal deck under probe (X in [55, 182], Y in [-6, 0], Z in [6, 156])
+    flap_deck = box(55.0, -t, z_front, 127.0, t, (z_up_back + t) - z_front)
+
+    # 3. Front tie beam running full length under MGN12H rail (X in [55, 455], Y in [-6, 0], Z in [136, 156])
+    front_tie = box(55.0, -t, z_up_back - 14.0, 400.0, t, 20.0)
+
+    # 4. Rear right extension bar (X in [182, 445], Y in [-6, 0], Z in [6, 26]) supporting right sensor tower
+    rear_right_bar = box(182.0, -t, z_front, 263.0, t, 20.0)
+
+    # 5. Right-end cross-plate tying front_tie & rear_right_bar (X in [365, 445], Y in [-6, 0], Z in [6, 156])
+    right_deck = box(365.0, -t, z_front, 80.0, t, (z_up_back + t) - z_front)
+
+    # 6. Front uprights at X=55..79, X=168..184, X=425..455 rising at Z=150..156 behind rail bar (Z=144..150)
+    up_l = box(55.0,  0.0, z_up_back, 24.0, y_rail_top, t)
+    up_m = box(168.0, 0.0, z_up_back, 16.0, y_rail_top, t)
+    up_r = box(425.0, 0.0, z_up_back, 30.0, y_rail_top, t)
+
+    # 7. Under-deck stiffening rib along front edge (Y=-20..-6, Z=150..156) for zero deflection
+    front_rib = box(55.0, -20.0, z_up_back, 400.0, 14.0, t)
+
+    # 8. Side stiffening gussets between rear_flange & flap_deck (at Z=12..30 -> clears carriage Z=34!)
+    gus_l = prism_yz(55.0, t, [(0.0, 12.0), (30.0, 12.0), (0.0, 30.0)])
+    gus_r = prism_yz(189.0, t, [(0.0, 12.0), (30.0, 12.0), (0.0, 30.0)])
+
+    shape = rear_flange.fuse([flap_deck, front_tie, rear_right_bar, right_deck, up_l, up_m, up_r, front_rib, gus_l, gus_r])
+
+    # Cut 70x50mm central probe pass-through window (X in [90, 160], Z in [70, 120])
+    shape = shape.cut(box_centered_xz(xc, -t - 2.0, z_probe, P["PROBE_PASS_W"], t + 4.0, P["PROBE_PASS_D"]))
+
+    # Cut 4x Ø6.5mm M6 mounting holes in rear flange (to bolt onto Body001)
+    for hx in (75.0, 110.0, 140.0, 175.0):
+        shape = shape.cut(cyl(hx, 18.0, z_front - 2.0, 0, 0, 1, 3.25, t + 4.0))
+
+    # Cut 4x Ø6.5mm M6 holes in right_deck for bolting 11_Sensor_7in1_Mount_5mm
+    for hx in (380.0, 430.0):
+        for hz in (75.0, 115.0):
+            shape = shape.cut(cyl(hx, -t - 2.0, hz, 0, 1, 0, 3.25, t + 4.0))
+
+    return shape.removeSplitter()
+
+
+def build_x_rail_mounting_bar(P):
+    """
+    10_X_Rail_Mounting_Bar_6mm:
+    400x24x6mm rigid steel bar bolted across the front uprights (Z=150..156, Y=30..54)
+    holding the 400mm MGN12H rail (Z=138..150) facing -Z toward the measuring cup!
+    """
+    x0 = P["X_RAIL_X_START"]
+    rl = P["X_RAIL_LEN"]
+    yc = P["X_RAIL_Y_CENTER"]
+    zb = P["X_RAIL_Z_BACK"]
+    t = 6.0
+
+    bar = box(x0, yc - 12.0, zb, rl, 24.0, t)
+    # Standard MGN12H rail mounting holes (Ø3.5mm M3 every 25mm along X)
+    hx = x0 + 12.5
+    while hx < x0 + rl - 5.0:
+        bar = bar.cut(cyl(hx, yc, zb - 2.0, 0, 0, 1, 1.75, t + 4.0))
+        hx += 25.0
+    return bar.removeSplitter()
+
+
+def build_sensor_7in1_mount(P):
+    """
+    11_Sensor_7in1_Mount_5mm:
+    5mm steel pedestal & cradle mounting the 7-in-1 Soil Sensor (70x45x18mm body)
+    at X=370..440, Y=47..65, Z=72.5..117.5 so its 3x 70mm needles (X=300..370)
+    align to 0.0mm with the center of the measuring cup's membrane window (Y=56, Z=95)!
+    """
+    z_probe = P["PROBE_Z_CENTER"]        # 95.0
+    y_mem_c = P["CUP_BOT_Y"] + 50.0      # 56.0 (center of membrane window & needles!)
+    x_sf = P["SENSOR_X_FRONT"]           # 370.0
+    sl = P["SENSOR_BODY_L"]              # 70.0 -> X in [370, 440]
+    sw = P["SENSOR_BODY_W"]              # 45.0 -> Z in [72.5, 117.5]
+    sh = P["SENSOR_BODY_H"]              # 18.0 -> Y in [47.0, 65.0]
+    t = 5.0
+
+    y_cradle_top = y_mem_c - sh / 2.0    # 47.0
+    # Horizontal sensor cradle plate (X in [366, 445], Y in [42, 47], Z in [62, 128])
+    cradle = box(x_sf - 4.0, y_cradle_top - t, z_probe - 33.0, sl + 9.0, t, 66.0)
+    # Rear stop wall at X=440..445 (takes axial needle-insertion reaction force!)
+    back_stop = box(x_sf + sl, y_cradle_top, z_probe - 28.0, t, sh + 12.0, 56.0)
+    # Side alignment guide lips (Z = 95 +- 22.5..27.5)
+    lip_back = box(x_sf, y_cradle_top, z_probe - sw / 2.0 - 5.0, sl, 10.0, 5.0)
+    lip_front = box(x_sf, y_cradle_top, z_probe + sw / 2.0, sl, 10.0, 5.0)
+    # Twin vertical pedestal legs down to right_deck (Y=0..42, Z=65..70 and Z=120..125)
+    leg_1 = box(370.0, 0.0, z_probe - 30.0, 70.0, y_cradle_top - t, t)
+    leg_2 = box(370.0, 0.0, z_probe + 25.0, 70.0, y_cradle_top - t, t)
+    # Bottom mounting foot plate (Y=0..5, Z=62..128) bolting to right_deck
+    foot = box(366.0, 0.0, z_probe - 33.0, 79.0, t, 66.0)
+
+    shape = cradle.fuse([back_stop, lip_back, lip_front, leg_1, leg_2, foot])
+
+    # Ø12mm cable exit hole in rear stop wall centered at (y_mem_c, z_probe)
+    shape = shape.cut(cyl(x_sf + sl - 2.0, y_mem_c, z_probe, 1, 0, 0, 6.0, t + 4.0))
+    # 4x Ø4.5mm M4 clamp strap bolt holes in cradle
+    for hx in (x_sf + 15.0, x_sf + 55.0):
+        for hz in (z_probe - 28.5, z_probe + 28.5):
+            shape = shape.cut(cyl(hx, y_cradle_top - t - 2.0, hz, 0, 1, 0, 2.25, t + 4.0))
+    # 4x Ø6.5mm M6 mounting holes in foot matching right_deck
+    for hx in (380.0, 430.0):
+        for hz in (75.0, 115.0):
+            shape = shape.cut(cyl(hx, -2.0, hz, 0, 1, 0, 3.25, t + 4.0))
+
+    return shape.removeSplitter()
+
+
+def build_measuring_cup(P):
+    """
+    06_Measuring_Cup_ASA (3D-printed ASA, built at Fill position X=125):
+    - Lower chamber: 76x56mm outer (68x48mm inner), Y=6..78
+    - Flared funnel top: lofts cleanly to 92x64mm outer (84x56mm inner), Y=78..111
+    - Right (+X) silicone membrane window: 44x24mm centered at (Y=56, Z=95) + 4x M3 insert holes
+    - Front (+Z) MGN12H carriage bolt flange (Z=123..128) + X-actuator clevis lug
+    - Rear (-Z) dump flap hinge lugs (Z=54..67, Ø4.2mm pin at Z=59, Y=3.5)
+    - Left (-X) DS3225 servo mounting bracket shelf (X=55..87)
+    """
+    xc = P["BACKPLATE_W"] / 2.0    # 125.0
+    z_probe = P["PROBE_Z_CENTER"]  # 95.0
+    y0 = P["CUP_BOT_Y"]            # 6.0
+    y_mid = y0 + P["CUP_CHAMBER_H"]# 78.0
+    y_top = y_mid + P["CUP_FUNNEL_H"]  # 111.0
+    cw, cd = P["CUP_CHAMBER_W"], P["CUP_CHAMBER_D"]  # 76, 56
+    tw, td = P["CUP_TOP_W"], P["CUP_TOP_D"]          # 92, 64
+    wall = P["CUP_WALL"]           # 4.0
+
+    # Lower outer chamber + upper flared funnel loft
+    cham_out = box_centered_xz(xc, y0, z_probe, cw, P["CUP_CHAMBER_H"], cd)
+    fun_out = Part.makeLoft([
+        rect_wire_xz(xc, y_mid, z_probe, cw, cd),
+        rect_wire_xz(xc, y_top, z_probe, tw, td),
+    ], True, True)
+    outer = cham_out.fuse(fun_out)
+
+    # Inner hollow cavity (open at bottom Y=6 for dump flap, open at top Y=111 for probe core)
+    cham_in = box_centered_xz(xc, y0 - 1.0, z_probe, cw - 2 * wall, P["CUP_CHAMBER_H"] + 1.5, cd - 2 * wall)
+    fun_in = Part.makeLoft([
+        rect_wire_xz(xc, y_mid, z_probe, cw - 2 * wall, cd - 2 * wall),
+        rect_wire_xz(xc, y_top + 1.0, z_probe, tw - 2 * wall, td - 2 * wall),
+    ], True, True)
+    cup = outer.cut(cham_in).cut(fun_in)
+
+    # Front (+Z) MGN12H carriage adapter block (joins chamber front Z=123 to carriage face Z=131)
+    # MGN12H rail Z=136..144, rail+carriage total H=13mm -> carriage mounting face is Z = 144 - 13 = 131.0!
+    z_carr_face = P["X_RAIL_Z_BACK"] - 13.0   # 131.0
+    y_rail = P["X_RAIL_Y_CENTER"]             # 42.0
+    front_boss = box(xc - 28.0, y_rail - 18.0, z_probe + cd / 2.0 - 2.0, 56.0, 36.0, z_carr_face - (z_probe + cd / 2.0 - 2.0))
+    # X-actuator rod clevis lug extending down from front_boss to Y=8..24 at Z=128..140 (X in [97, 109])
+    x_act_lug = box(xc - 28.0, 8.0, z_probe + cd / 2.0 + 5.0, 12.0, 16.0, 12.0)
+
+    # Rear (-Z) hinge lugs for dump flap:
+    # Lower pin ear (Y=0.5..6.5) stays strictly behind door Z_min=63 (Z=54.5..62.5 -> 0.5mm clearance!),
+    # Upper mounting web (Y=6.5..20.0) joins cleanly into cup rear wall (Z=67..69)!
+    z_hinge = z_probe - cd / 2.0 - 8.0        # 59.0
+    y_hinge = 4.5
+    lug_l = box(xc - 26.0, 0.5, z_hinge - 4.5, 10.0, 19.5, 8.0).fuse(
+        box(xc - 26.0, 6.5, z_hinge - 4.5, 10.0, 13.5, (z_probe - cd / 2.0 + 2.0) - (z_hinge - 4.5))
+    )
+    lug_r = box(xc + 16.0, 0.5, z_hinge - 4.5, 10.0, 19.5, 8.0).fuse(
+        box(xc + 16.0, 6.5, z_hinge - 4.5, 10.0, 13.5, (z_probe - cd / 2.0 + 2.0) - (z_hinge - 4.5))
+    )
+
+    # Left (-X) DS3225 servo mounting cradle (top surface Y=34.0 where servo flange rests!)
+    servo_shelf = box(xc - cw / 2.0 - 28.0, 26.0, z_probe - 28.0, 30.0, 8.0, 56.0)
+    servo_gus = box(xc - cw / 2.0 - 16.0, 16.0, z_probe - 28.0, 18.0, 10.0, 6.0).fuse(
+        box(xc - cw / 2.0 - 16.0, 16.0, z_probe + 22.0, 18.0, 10.0, 6.0)
+    )
+
+    # Right (+X) raised pad around membrane window for flat sealing face
+    y_mem_c = y0 + 50.0  # 56.0
+    mem_pad = box(xc + cw / 2.0 - 1.0, y_mem_c - 22.0, z_probe - 32.0, 3.0, 44.0, 64.0)
+
+    shape = cup.fuse([front_boss, x_act_lug, lug_l, lug_r, servo_shelf, servo_gus, mem_pad])
+    # Ø6.2mm X-actuator rod pin hole in x_act_lug
+    shape = shape.cut(cyl(xc - 22.0, 16.0, z_probe + cd / 2.0 + 3.0, 0, 0, 1, 3.1, 16.0))
+
+    # Cut membrane needle-entry window (44mm Z x 24mm Y) through right (+X) wall
+    shape = shape.cut(box(xc + cw / 2.0 - wall - 2.0, y_mem_c - P["MEMBRANE_WIN_Y"] / 2.0,
+                          z_probe - P["MEMBRANE_WIN_Z"] / 2.0, wall + 6.0, P["MEMBRANE_WIN_Y"], P["MEMBRANE_WIN_Z"]))
+
+    # Cut 4x M3 heat-set insert holes (Ø3.2mm) around membrane window (+-17mm Y, +-27mm Z)
+    for dy in (-17.0, 17.0):
+        for dz in (-27.0, 27.0):
+            shape = shape.cut(cyl(xc + cw / 2.0 - wall - 1.0, y_mem_c + dy, z_probe + dz, 1, 0, 0, 1.6, wall + 5.0))
+
+    # Cut 4x M3 mounting holes (Ø3.4mm) in front_boss for MGN12H carriage (20x20mm standard pitch)
+    for dx in (-10.0, 10.0):
+        for dy in (-10.0, 10.0):
+            shape = shape.cut(cyl(xc + dx, y_rail + dy, z_probe + cd / 2.0 - 3.0, 0, 0, 1, 1.7, 25.0))
+
+    # Cut Ø4.2mm hinge pin bore through both rear hinge lugs
+    shape = shape.cut(cyl(xc - 30.0, y_hinge, z_hinge, 1, 0, 0, 2.1, 60.0))
+
+    # Cut DS3225 servo body cutout & 4x M3 mounting holes in left servo shelf
+    shape = shape.cut(box(xc - cw / 2.0 - 24.5, 24.0, z_probe - 20.5, 21.0, 12.0, 41.0))
+    for dx in (-19.0, -9.0):
+        for dz in (-24.5, 24.5):
+            shape = shape.cut(cyl(xc - cw / 2.0 + dx, 24.0, z_probe + dz, 0, 1, 0, 1.6, 12.0))
+
+    return shape.removeSplitter()
+
+
+def build_membrane_clamp_frame(P):
+    """07_Membrane_Clamp_Frame_ASA: 64x44x4mm ASA clamping bezel for the silicone needle membrane."""
+    xc = P["BACKPLATE_W"] / 2.0
+    z_probe = P["PROBE_Z_CENTER"]
+    x_face = xc + P["CUP_CHAMBER_W"] / 2.0 + 2.0  # Flush with cup's raised sealing pad (+2mm)
+    y_mem_c = P["CUP_BOT_Y"] + 50.0              # 56.0
+    t = 4.0
+
+    frame = box(x_face, y_mem_c - 22.0, z_probe - 32.0, t, 44.0, 64.0)
+    frame = frame.cut(box(x_face - 1.0, y_mem_c - P["MEMBRANE_WIN_Y"] / 2.0,
+                          z_probe - P["MEMBRANE_WIN_Z"] / 2.0, t + 2.0, P["MEMBRANE_WIN_Y"], P["MEMBRANE_WIN_Z"]))
+    for dy in (-17.0, 17.0):
+        for dz in (-27.0, 27.0):
+            frame = frame.cut(cyl(x_face - 1.0, y_mem_c + dy, z_probe + dz, 1, 0, 0, 1.7, t + 2.0))
+    return frame.removeSplitter()
+
+
+def build_bottom_dump_flap(P):
+    """
+    08_Bottom_Dump_Flap_ASA:
+    Built in flap-local coords, pivoted around the rear hinge axis (Z=59, Y=3.5)
+    by FLAP_OPEN_DEG!
+    """
+    xc = P["BACKPLATE_W"] / 2.0
+    z_probe = P["PROBE_Z_CENTER"]
+    cd = P["CUP_CHAMBER_D"]
+    y_top = P["CUP_BOT_Y"]        # 6.0 (seals bottom of cup)
+    ft = P["FLAP_T"]              # 5.0 -> Y in [1.0, 6.0] (1mm above subframe deck Y=0!)
+    z_hinge = z_probe - cd / 2.0 - 8.0  # 59.0
+    y_hinge = 4.5
+
+    # Main door plate (86x64x5mm, overlaps 76x56 cup walls by 4-5mm all around!)
+    door = box_centered_xz(xc, y_top - ft, z_probe, 86.0, ft, 64.0)
+    # Central rear hinge knuckle fitting between cup's twin rear hinge lugs (clears cup wall Z=67 by 1mm!)
+    knuckle = box(xc - 15.0, y_hinge - 4.0, z_hinge - 4.0, 30.0, 8.0, (z_probe - cd / 2.0 - 1.0) - (z_hinge - 4.0))
+    # Bridge tab at Y=1..6 joining knuckle (Z=66) cleanly to door plate (Z=63..127)
+    knuckle_web = box(xc - 15.0, y_top - ft, z_hinge, 30.0, ft, (z_probe - cd / 2.0) - z_hinge + 2.0)
+    # Left servo linkage horn (X in [xc-55, xc-43], Y=1..14, Z=102..108 -> clears servo body & shaft!)
+    horn = box(xc - 55.0, y_top - ft, z_probe + 7.0, 14.0, 13.0, 6.0)
+
+    shape = door.fuse([knuckle, knuckle_web, horn])
+    # Ø4.2mm hinge pin hole
+    shape = shape.cut(cyl(xc - 20.0, y_hinge, z_hinge, 1, 0, 0, 2.1, 40.0))
+    # Ø3.2mm servo link clevis hole
+    shape = shape.cut(cyl(xc - 49.0, 10.5, z_probe + 5.0, 0, 0, 1, 1.6, 10.0))
+
+    # Apply FLAP_OPEN_DEG rotation around hinge line (axis +X at (xc, y_hinge, z_hinge))
+    if abs(P["FLAP_OPEN_DEG"]) > 1e-6:
+        shape.rotate(App.Vector(xc, y_hinge, z_hinge), App.Vector(1, 0, 0), P["FLAP_OPEN_DEG"])
+    return shape.removeSplitter()
+
+
+# ==============================================================================
+# 4. REFERENCE COMMERCIAL COMPONENTS (Toggle visibility anytime!)
+# ==============================================================================
+def build_ref_plunger_actuator(P):
+    """REF_Plunger_Actuator_500N (coaxial above probe shelf, seated cleanly on collar ledge)."""
+    xc = P["BACKPLATE_W"] / 2.0
+    z_probe = P["PROBE_Z_CENTER"]
+    y_base = P["SHELF_LOCAL_Y"] + P["SHELF_T"] + 2.0  # 110.0 (sits on 2mm collar seat ledge!)
+    body = cyl(xc, y_base, z_probe, 0, 1, 0, 17.0, P["PLUNGER_ACT_LEN"])
+    motor = cyl(xc + 24.0, y_base + P["PLUNGER_ACT_LEN"] - 65.0, z_probe, 0, 1, 0, 16.0, 65.0)
+    # Upper cylindrical rod down to plunger clevis top, then 12mm flat clevis eye inside 14mm fork!
+    y_clevis_top = P["SHELF_LOCAL_Y"] - 14.0 - P["PLUNGER_STROKE_PREVIEW"]
+    rod = cyl(xc, y_clevis_top, z_probe, 0, 1, 0, 10.0, (y_base + 5.0) - y_clevis_top)
+    eye = box(xc - 6.0, y_clevis_top - 16.0, z_probe - 8.0, 12.0, 18.0, 16.0)
+    eye = eye.cut(cyl(xc - 8.0, y_clevis_top - 10.0, z_probe, 1, 0, 0, 4.1, 16.0))
+    return body.fuse([motor, rod, eye])
+
+
+def build_ref_mgn12h_rail(P):
+    """REF_X_Rail_MGN12H_400mm (12x8x400mm profile mounted on 10_X_Rail_Mounting_Bar)."""
+    x0 = P["X_RAIL_X_START"]
+    yc = P["X_RAIL_Y_CENTER"]
+    zb = P["X_RAIL_Z_BACK"]
+    return box(x0, yc - 6.0, zb - 8.0, P["X_RAIL_LEN"], 12.0, 8.0)
+
+
+def build_ref_mgn12h_carriage(P):
+    """REF_MGN12H_Carriage (27x45.4x10mm C-block riding cleanly around MGN12H rail)."""
+    xc = P["BACKPLATE_W"] / 2.0
+    yc = P["X_RAIL_Y_CENTER"]
+    zb = P["X_RAIL_Z_BACK"]
+    blk = box(xc - 22.7, yc - 13.5, zb - 13.0, 45.4, 27.0, 10.0)
+    # Cut rail channel slot (12.4mm tall x 5.2mm deep) so block clears rail cleanly!
+    slot = box(xc - 24.0, yc - 6.2, zb - 8.2, 48.0, 12.4, 6.0)
+    return blk.cut(slot)
+
+
+def build_ref_x_actuator_300n(P):
+    """REF_X_Actuator_300N mounted clear of subframe uprights, driving cup x_act_lug along X."""
+    xc = P["BACKPLATE_W"] / 2.0
+    y_act = 16.0
+    z_act = 134.0  # Rod Z in [128, 140] -> pins directly into x_act_lug (Z=128..140) & clears uprights (Z=150..156)!
+    # Body ends at X=52.0 (3mm clear of subframe left upright X=55.0!)
+    body = cyl(-188.0, y_act, z_act, 1, 0, 0, 12.0, 240.0)
+    rod_end_x = (xc - 28.0 + P["CUP_X_OFFSET"]) - 1.0  # stops cleanly at x_act_lug left face!
+    rod_len = max(10.0, rod_end_x - 52.0)
+    rod = cyl(52.0, y_act, z_act, 1, 0, 0, 6.0, rod_len)
+    return body.fuse(rod)
+
+
+def build_ref_soil_sensor_7in1(P):
+    """REF_Soil_Sensor_7in1: 70x45x18mm sealed body + 3x Ø3x70mm stainless probes."""
+    z_probe = P["PROBE_Z_CENTER"]
+    y_c = P["CUP_BOT_Y"] + 50.0  # 56.0
+    x_sf = P["SENSOR_X_FRONT"]   # 370.0
+    body = box(x_sf, y_c - P["SENSOR_BODY_H"] / 2.0, z_probe - P["SENSOR_BODY_W"] / 2.0,
+               P["SENSOR_BODY_L"], P["SENSOR_BODY_H"], P["SENSOR_BODY_W"])
+    needles = []
+    for dz in (-P["SENSOR_NEEDLE_PITCH"], 0.0, P["SENSOR_NEEDLE_PITCH"]):
+        needles.append(cyl(x_sf - P["SENSOR_NEEDLE_L"], y_c, z_probe + dz,
+                           1, 0, 0, P["SENSOR_NEEDLE_D"] / 2.0, P["SENSOR_NEEDLE_L"]))
+    return body, Part.makeCompound(needles)
+
+
+def build_ref_servo_ds3225(P):
+    """REF_Servo_DS3225: 40x20x40mm waterproof 25kg servo resting on cup's left shelf (Y=34)."""
+    xc = P["BACKPLATE_W"] / 2.0
+    z_probe = P["PROBE_Z_CENTER"]
+    x_s = xc - P["CUP_CHAMBER_W"] / 2.0 - 24.0  # 63.0 (fits cleanly inside 21x41mm shelf cutout!)
+    body = box(x_s, 18.0, z_probe - 20.0, 20.0, 40.0, 40.0)
+    # Mounting ears sit cleanly ON TOP of servo_shelf (Y=34.0..36.5!)
+    flange = box(x_s, 34.0, z_probe - 27.0, 20.0, 2.5, 54.0)
+    shaft = cyl(x_s + 10.0, 10.0, z_probe - 10.0, 0, 1, 0, 3.0, 8.0)
+    return body.fuse([flange, shaft])
+
+
+# ==============================================================================
+# 5. MAIN EXECUTION
+# ==============================================================================
+def run():
+    P = PARAMS
+    xc = P["BACKPLATE_W"] / 2.0
+
+    # --- Open or attach to Probnik.FCStd ---
+    doc = None
+    if App.ActiveDocument is not None and "Probnik" in App.ActiveDocument.Name:
+        doc = App.ActiveDocument
+        App.Console.PrintMessage(f"[Kret] Using already-open document: {doc.Name}\n")
+    else:
+        if not os.path.exists(P["INPUT_FILE"]):
+            raise FileNotFoundError(f"Could not find input file: {P['INPUT_FILE']}")
+        doc = App.openDocument(P["INPUT_FILE"])
+        App.Console.PrintMessage(f"[Kret] Opened document: {P['INPUT_FILE']}\n")
+
+    # Clean up any prior run of this macro
+    cleanup_previous_generated(doc)
+
+    # Read exact world placement of Body001 ("Probe backplate") so every part aligns to 0.000mm!
+    backplate = doc.getObject("Body001")
+    if backplate is not None:
+        bp_base = backplate.Placement.Base
+        X0, Y0, Z0 = bp_base.x, bp_base.y, bp_base.z
+    else:
+        X0, Y0, Z0 = 0.0, 0.0, 0.0
+    App.Console.PrintMessage(f"[Kret] Aligned to Body001 origin: ({X0:.4f}, {Y0:.4f}, {Z0:.4f})\n")
+
+    # Hide empty placeholder Body003 ("carrige_plate") if user left Sketch003 empty
+    old_carr = doc.getObject("Body003")
+    if old_carr is not None and App.GuiUp:
+        try:
+            old_carr.ViewObject.Visibility = False
+        except Exception:
+            pass
+
+    # Compute key Y coordinates
+    y_plate_ret = P["BACKPLATE_H"] - P["CARR_PLATE_H"]            # 424.0
+    y_plate_cur = y_plate_ret - P["STROKE_Z_PREVIEW"]             # 424.0 .. 0.0
+    y_carr_pin_cur = y_plate_cur + P["ACT_CARR_PIN_LOCAL_Y"]      # 576.0 .. 152.0
+
+    # --- Create Root Assembly Container ---
+    root_asm = doc.addObject("App::Part", GENERATED_TAG + "Probing_Tool_Assembly")
+    root_asm.Label = "Kret_Probing_Tool_Complete"
+    root_asm.Placement = App.Placement(App.Vector(X0, Y0, Z0), App.Rotation())
+
+    asm_mast = doc.addObject("App::Part", GENERATED_TAG + "ASM_01_Mast_Tower")
+    asm_mast.Label = "01_Upper_Actuator_Mast_Tower"
+    root_asm.addObject(asm_mast)
+
+    asm_carr = doc.addObject("App::Part", GENERATED_TAG + "ASM_02_Z_Carriage_Probe")
+    asm_carr.Label = "02_Z_Carriage_and_Probe_Assembly"
+    asm_carr.Placement = App.Placement(App.Vector(0.0, y_plate_cur, 0.0), App.Rotation())
+    root_asm.addObject(asm_carr)
+
+    asm_sub = doc.addObject("App::Part", GENERATED_TAG + "ASM_03_Lower_Subframe_Sensor")
+    asm_sub.Label = "03_Lower_Subframe_and_7in1_Sensor"
+    root_asm.addObject(asm_sub)
+
+    asm_cup = doc.addObject("App::Part", GENERATED_TAG + "ASM_04_Measuring_Cup_Carriage")
+    asm_cup.Label = "04_Measuring_Cup_Carriage"
+    asm_cup.Placement = App.Placement(App.Vector(P["CUP_X_OFFSET"], 0.0, 0.0), App.Rotation())
+    root_asm.addObject(asm_cup)
+
+    # --- Color Palette ---
+    C_STEEL     = (0.42, 0.45, 0.50)
+    C_STEEL_DK  = (0.28, 0.31, 0.36)
+    C_INOX      = (0.76, 0.78, 0.80)
+    C_HARDOX    = (0.85, 0.42, 0.12)
+    C_PLUNGER   = (0.90, 0.68, 0.20)
+    C_ASA_CUP   = (0.14, 0.58, 0.36)
+    C_ASA_FRAME = (0.20, 0.72, 0.45)
+    C_ASA_FLAP  = (0.88, 0.32, 0.22)
+    C_ACT_BLUE  = (0.18, 0.45, 0.78)
+    C_SENSOR    = (0.15, 0.15, 0.18)
+    C_SERVO     = (0.72, 0.14, 0.14)
+    C_RAIL      = (0.62, 0.64, 0.68)
+
+    # --- Build & Add All Manufactured Parts ---
+    # 01B. Upper Actuator Mast Tower + Top Clevis Pin
+    tower_shape = build_upper_actuator_mast_tower(P)
+    add_part_feature(doc, asm_mast, "01B_Upper_Mast_Tower", "01B_Upper_Actuator_Mast_Tower_6mm", tower_shape, C_STEEL_DK)
+    top_pin = cyl(xc - 28.0, P["ACT_TOP_PIN_Y"], P["ACT_Z_CENTER"], 1, 0, 0, 3.0, 56.0)
+    add_part_feature(doc, asm_mast, "01C_Top_Clevis_Pin", "01C_Rear_Clevis_Pin_D6", top_pin, C_INOX)
+
+    # 02. Carriage Plate + Bracket + Rear Clevis Pin
+    carr_shape = build_carriage_plate_and_bracket(P)
+    add_part_feature(doc, asm_carr, "02_Carriage_Plate", "02_Carriage_Plate_and_Bracket_6mm", carr_shape, C_STEEL)
+    carr_pin = cyl(xc - 20.0, P["ACT_CARR_PIN_LOCAL_Y"], P["ACT_Z_CENTER"], 1, 0, 0, 3.0, 40.0)
+    add_part_feature(doc, asm_carr, "02B_Carriage_Clevis_Pin", "02B_Actuator_Rod_Clevis_Pin_D6", carr_pin, C_INOX)
+
+    # 03. Stainless 304 Probe Tube 60x40x2
+    tube_shape = build_probe_tube(P, y_plate_ret)
+    add_part_feature(doc, asm_carr, "03_Probe_Tube", "03_Probe_Tube_304_60x40x2", tube_shape, C_INOX)
+
+    # 04. Flush Stepped Cutting Tip
+    tip_shape = build_cutting_tip_flush(P, y_plate_ret)
+    add_part_feature(doc, asm_carr, "04_Cutting_Tip", "04_Cutting_Tip_Flush_Stepped", tip_shape, C_HARDOX)
+
+    # 05. Plunger & Strip-Brush Seat
+    plunger_shape = build_plunger_and_brush_seat(P, y_plate_ret)
+    add_part_feature(doc, asm_carr, "05_Plunger_Brush", "05_Plunger_and_Brush_Seat", plunger_shape, C_PLUNGER)
+
+    # 09. Unified Lower Subframe & Flap Support
+    subframe_shape = build_lower_subframe_and_flap_support(P)
+    add_part_feature(doc, asm_sub, "09_Lower_Subframe", "09_Lower_Subframe_and_Flap_Support_6mm", subframe_shape, C_STEEL_DK)
+
+    # 10. X-Axis MGN12H Mounting Bar
+    xbar_shape = build_x_rail_mounting_bar(P)
+    add_part_feature(doc, asm_sub, "10_X_Rail_Bar", "10_X_Rail_Mounting_Bar_6mm", xbar_shape, C_STEEL)
+
+    # 11. 7-in-1 Soil Sensor Steel Mount
+    sens_mnt_shape = build_sensor_7in1_mount(P)
+    add_part_feature(doc, asm_sub, "11_Sensor_Mount", "11_Sensor_7in1_Mount_5mm", sens_mnt_shape, C_STEEL)
+
+    # 06. Measuring Cup (3D-printed ASA)
+    cup_shape = build_measuring_cup(P)
+    add_part_feature(doc, asm_cup, "06_Measuring_Cup", "06_Measuring_Cup_ASA", cup_shape, C_ASA_CUP)
+
+    # 07. Membrane Clamp Frame (3D-printed ASA)
+    frame_shape = build_membrane_clamp_frame(P)
+    add_part_feature(doc, asm_cup, "07_Membrane_Frame", "07_Membrane_Clamp_Frame_ASA", frame_shape, C_ASA_FRAME)
+
+    # 08. Bottom Dump Flap (3D-printed ASA)
+    flap_shape = build_bottom_dump_flap(P)
+    add_part_feature(doc, asm_cup, "08_Dump_Flap", "08_Bottom_Dump_Flap_ASA", flap_shape, C_ASA_FLAP)
+
+    # --- Reference Commercial Components ---
+    add_part_feature(doc, asm_carr, "REF_Plunger_Act_500N", "REF_Plunger_Actuator_500N",
+                     build_ref_plunger_actuator(P), C_ACT_BLUE, transparency=15)
+    add_part_feature(doc, asm_sub, "REF_MGN12H_Rail", "REF_X_Rail_MGN12H_400mm",
+                     build_ref_mgn12h_rail(P), C_RAIL)
+    add_part_feature(doc, asm_sub, "REF_X_Act_300N", "REF_X_Actuator_300N",
+                     build_ref_x_actuator_300n(P), C_ACT_BLUE, transparency=15)
+    sens_body, sens_needles = build_ref_soil_sensor_7in1(P)
+    add_part_feature(doc, asm_sub, "REF_Sensor_Body", "REF_Soil_Sensor_7in1_Body", sens_body, C_SENSOR)
+    add_part_feature(doc, asm_sub, "REF_Sensor_Needles", "REF_Soil_Sensor_7in1_Needles", sens_needles, C_INOX)
+
+    add_part_feature(doc, asm_cup, "REF_MGN12H_Carriage", "REF_MGN12H_Carriage",
+                     build_ref_mgn12h_carriage(P), C_STEEL_DK)
+    add_part_feature(doc, asm_cup, "REF_Servo_DS3225", "REF_Servo_DS3225",
+                     build_ref_servo_ds3225(P), C_SERVO)
+
+    # --- Reposition Existing User Imported Parts in Probnik.FCStd ---
+    # A. Place 4x HGH15CA Carriages on the 4 HGR15R rails!
+    y_c_low = (P["CARR_PLATE_H"] - P["CARR_PITCH_Y"]) / 2.0   # 33.0 in carriage-local
+    y_c_high = y_c_low + P["CARR_PITCH_Y"]                    # 143.0 in carriage-local
+    hgh_orig = doc.getObject("HGH15")
+    hgh_compound = clone_part_shape_compound(doc, hgh_orig) if hgh_orig is not None else None
+
+    carr_positions = [
+        ("HGH15_LL", P["RAIL_X_L"], y_c_low),
+        ("HGH15_LR", P["RAIL_X_R"], y_c_low),
+        ("HGH15_UL", P["RAIL_X_L"], y_c_high),
+        ("HGH15_UR", P["RAIL_X_R"], y_c_high),
+    ]
+    if hgh_orig is not None:
+        # Position original HGH15 at Lower-Left (LL) in world coords!
+        hgh_orig.Placement = App.Placement(
+            App.Vector(X0 + P["RAIL_X_L"], Y0 + y_plate_cur + y_c_low - P["HGH15_HOLE_Y_CENTER"], Z0 + P["BACKPLATE_T"]),
+            App.Rotation()
+        )
+        # Create crisp copies for LR, UL, UR inside asm_carr (moves automatically with carriage!)
+        if hgh_compound is not None:
+            for cname, rx, yc_loc in carr_positions[1:]:
+                c_sh = hgh_compound.copy()
+                c_sh.translate(App.Vector(rx, yc_loc - P["HGH15_HOLE_Y_CENTER"], P["BACKPLATE_T"]))
+                add_part_feature(doc, asm_carr, "REF_" + cname, "REF_" + cname, c_sh, (0.22, 0.48, 0.28))
+
+    # B. Reposition User's Existing "500mm Body" (Part__Feature010) & "500mm Road" (Part__Feature011)!
+    # Verified transform:
+    #   500mm Body rotated +90 deg around Y -> (x,y,z) -> (z, y, -x):
+    #     rear pin local (7, 9, 0) -> (0, 9, -7) + Base = (X0+125, Y0+1190, Z0+22)
+    #     => Base = (X0 + 125.0, Y0 + ACT_TOP_PIN_Y - 9.0, Z0 + ACT_Z_CENTER + 7.0)
+    act_body = doc.getObject("Part__Feature010")
+    if act_body is not None:
+        act_body.Placement = App.Placement(
+            App.Vector(X0 + xc, Y0 + P["ACT_TOP_PIN_Y"] - 9.0, Z0 + P["ACT_Z_CENTER"] + 7.0),
+            App.Rotation(App.Vector(0, 1, 0), 90.0)
+        )
+        App.Console.PrintMessage("[Kret] Repositioned existing '500mm Body' into Upper Mast Tower.\n")
+
+    #   500mm Road (0 deg rotation): rod pin local (0, 7, 0) -> (X0+125, Y0+y_carr_pin_cur, Z0+22)
+    act_rod = doc.getObject("Part__Feature011")
+    if act_rod is not None:
+        act_rod.Placement = App.Placement(
+            App.Vector(X0 + xc, Y0 + y_carr_pin_cur - 7.0, Z0 + P["ACT_Z_CENTER"]),
+            App.Rotation()
+        )
+        App.Console.PrintMessage("[Kret] Repositioned existing '500mm Road' into Carriage Rear Clevis.\n")
+
+    # --- Recompute Document ---
+    doc.recompute()
+
+    # --- Geometry Self-Validation Report ---
+    App.Console.PrintMessage("\n========== KRET PROBNIK GEOMETRY VALIDATION ==========\n")
+    travel = P["BACKPLATE_H"] - P["CARR_PLATE_H"]
+    tip_ext_y = P["PROBE_TIP_BOT_Y"] - travel
+    App.Console.PrintMessage(f"  Max Z-Travel on 600mm rails : {travel:.1f} mm\n")
+    App.Console.PrintMessage(f"  Probe tip Y (retracted)     : {P['PROBE_TIP_BOT_Y']:.1f} mm (cup top = {P['CUP_BOT_Y']+P['CUP_CHAMBER_H']+P['CUP_FUNNEL_H']:.1f} mm -> clearance = {P['PROBE_TIP_BOT_Y']-(P['CUP_BOT_Y']+P['CUP_CHAMBER_H']+P['CUP_FUNNEL_H']):.1f} mm)\n")
+    App.Console.PrintMessage(f"  Probe tip Y (extended)      : {tip_ext_y:.1f} mm (~{abs(tip_ext_y)-100.0:.0f} mm soil depth at 100mm ground clearance)\n")
+    App.Console.PrintMessage(f"  500mm Actuator pin-to-pin   : {P['ACT_TOP_PIN_Y'] - (y_plate_ret + P['ACT_CARR_PIN_LOCAL_Y']):.1f} mm (ret) -> {P['ACT_TOP_PIN_Y'] - P['ACT_CARR_PIN_LOCAL_Y']:.1f} mm (ext)\n")
+    App.Console.PrintMessage(f"  Probe pass-through window   : {P['PROBE_PASS_W']:.0f}x{P['PROBE_PASS_D']:.0f} mm vs {P['PROBE_W']:.0f}x{P['PROBE_D']:.0f} mm flush probe (5.0 mm clearance/side)\n")
+    App.Console.PrintMessage(f"  Current pose preview        : Z_stroke={P['STROKE_Z_PREVIEW']:.1f}mm, Plunger={P['PLUNGER_STROKE_PREVIEW']:.1f}mm, Cup_X={P['CUP_X_OFFSET']:.1f}mm, Flap={P['FLAP_OPEN_DEG']:.1f}deg\n")
+    App.Console.PrintMessage("======================================================\n")
+
+    # --- Save Output .FCStd (non-destructive!) ---
+    if P["SAVE_OUTPUT"]:
+        doc.saveAs(P["OUTPUT_FILE"])
+        App.Console.PrintMessage(f"[Kret] Saved complete assembly to: {P['OUTPUT_FILE']}\n")
+
+    # --- Optional STEP Export for Laser Cutting & 3D Printing ---
+    if P["EXPORT_STEP"]:
+        step_dir = os.path.join(os.path.dirname(P["OUTPUT_FILE"]), "step_export")
+        os.makedirs(step_dir, exist_ok=True)
+        mfg_objs = [
+            o for o in doc.Objects
+            if o.Name.startswith(GENERATED_TAG)
+            and o.isDerivedFrom("Part::Feature")
+            and not o.Label.startswith("REF_")
+        ]
+        for o in mfg_objs:
+            out_step = os.path.join(step_dir, o.Label + ".step")
+            Part.export([o], out_step)
+        Part.export([root_asm], os.path.join(step_dir, "00_Kret_Complete_Assembly.step"))
+        App.Console.PrintMessage(f"[Kret] Exported {len(mfg_objs)} manufacturing STEP files to: {step_dir}\n")
+
+    # Fit view in GUI
+    if App.GuiUp:
+        try:
+            import FreeCADGui as Gui
+            Gui.activeDocument().activeView().viewAxonometric()
+            Gui.SendMsgToActiveView("ViewFit")
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    run()
