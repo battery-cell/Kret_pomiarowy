@@ -1,0 +1,364 @@
+# ==============================================================================
+# Kret Pomiarowy V4 — Interactive Working Assembly Show-Off Control Panel
+# ==============================================================================
+# Usage inside FreeCAD:
+#   1. Open Kret_Pomiarowy_V4_WorkingAssembly.FCStd (auto-opens if not active!)
+#   2. Macro -> Execute Kret_Pomiarowy_V4_ShowoffPanel.FCMacro
+#
+# Features:
+#   - Live kinematic sliders for ALL 5 robot degrees of freedom:
+#       * 4WD ATV Wheels Drive Rotation
+#       * Z-Axis Probe Mast (TR20x4 leadscrew + 600mm stroke to -20cm soil depth!)
+#       * Coaxial Plunger & Brush (TR8x2 leadscrew + 355mm ejection stroke)
+#       * Measuring Cup X-Shuttle (TR8x4 leadscrew: -95mm dump / 0mm sample / +102mm 5-pin 7in1 stab)
+#       * Bottom Dump Flap Servo Hinge (0..85 deg)
+#   - Coupled realistic leadscrew rotation (TR20x4, TR8x2, TR8x4) + dynamic bellows scaling!
+#   - 5 One-Click Showcase Poses + Toggleable 20 cm Translucent Soil Cutaway Plane
+#   - Smooth "Play Full Soil Sampling Cycle" automated animation for jury presentations!
+# ==============================================================================
+
+import os
+import math
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore, QtGui
+
+ASM_PATH = "/home/lemon/freecadprojects/Kret_pomiarowy/Kret_Pomiarowy_V4_WorkingAssembly.FCStd"
+
+# Exact pivot coordinates matching cad_v4/params.py
+Y_FRONT = 340.0
+Y_REAR = -340.0
+Z_AXLE = 180.0
+Y_TR20_AXIS = -58.0
+Y_PROBE = 25.0
+Y_TR8X = 86.0
+Z_TR8X = 308.0
+Y_FLAP_HINGE = -11.0
+Z_FLAP_HINGE = 256.5
+
+# Bellows reference spans (from sub03_probe_mast_v4.py — wide 200mm carriage span on 1000mm rails!)
+BEL_LO_Z0 = 402.0
+BEL_LO_LEN0 = 665.0   # 402..1067 (compresses cleanly to 65mm at -600mm full plunge!)
+BEL_HI_Z1 = 1396.0
+BEL_HI_LEN0 = 63.0    # 1333..1396 (extends cleanly to 663mm at -600mm full plunge!)
+
+
+def _rot_around(center, axis, angle_deg):
+    """Exact placement representing pure rotation of angle_deg around (center, axis)."""
+    c = App.Vector(*center)
+    r = App.Rotation(App.Vector(*axis), float(angle_deg))
+    pos = c - r.multVec(c)
+    return App.Placement(pos, r)
+
+
+def ensure_working_assembly_open():
+    doc = App.ActiveDocument
+    if doc is None or doc.getObject("Z_Carriage_Probe") is None:
+        if os.path.exists(ASM_PATH):
+            doc = App.openDocument(ASM_PATH)
+            App.setActiveDocument(doc.Name)
+            Gui.ActiveDocument = Gui.getDocument(doc.Name)
+        else:
+            raise RuntimeError(f"Working assembly not found at {ASM_PATH}")
+    return doc
+
+
+class KretShowoffController:
+    """Applies exact coupled kinematics + dynamic bellows scaling to the Working Assembly."""
+
+    def __init__(self, doc):
+        self.doc = doc
+        self.w_fr = doc.getObject("Wheel_FR")
+        self.w_fl = doc.getObject("Wheel_FL")
+        self.w_rr = doc.getObject("Wheel_RR")
+        self.w_rl = doc.getObject("Wheel_RL")
+        self.z_screw = doc.getObject("Z_Leadscrew_TR20x4")
+        self.z_car = doc.getObject("Z_Carriage_Probe")
+        self.pl_screw = doc.getObject("Plunger_Leadscrew_TR8x2")
+        self.pl_rod = doc.getObject("Plunger_Rod_Brush")
+        self.cup_screw = doc.getObject("Cup_Leadscrew_TR8x4")
+        self.cup_shuttle = doc.getObject("Cup_Shuttle_X")
+        self.cup_flap = doc.getObject("Cup_Dump_Flap")
+        self.soil = doc.getObject("Soil_Ground_Plane_20cm")
+        self.bel_lo = doc.getObject("Oslony_Harmonijkowe_Dolne")
+        self.bel_hi = doc.getObject("Oslony_Harmonijkowe_Gorne")
+
+        # Cache original undeformed bellows shapes for crisp non-cumulative Z-scaling
+        self._bel_lo_orig = self.bel_lo.Shape.copy() if self.bel_lo else None
+        self._bel_hi_orig = self.bel_hi.Shape.copy() if self.bel_hi else None
+        self._last_z_for_bellows = None
+
+    def set_pose(self, wheel_deg=0.0, z_stroke=0.0, plunger_stroke=0.0,
+                 cup_x=0.0, flap_deg=0.0, update_bellows=True):
+        """
+        Update all 11 moving assembly bodies cleanly:
+          wheel_deg      : wheel drive angle [deg]
+          z_stroke       : Z-mast displacement [-600.0 .. 0.0 mm] (-600 => tip at Z=-200mm)
+          plunger_stroke : Plunger displacement relative to Z-carriage [-355.0 .. 0.0 mm]
+          cup_x          : Measuring cup X position [-95.0 .. +102.0 mm]
+          flap_deg       : Dump flap opening angle [0.0 .. 85.0 deg] (opens downward!)
+        """
+        # 1. 4x ATV 145/70-6 Wheels + Axles + GH 28/38 Couplings
+        p_front = _rot_around((0.0, Y_FRONT, Z_AXLE), (1, 0, 0), -wheel_deg)
+        p_rear = _rot_around((0.0, Y_REAR, Z_AXLE), (1, 0, 0), -wheel_deg)
+        if self.w_fr: self.w_fr.Placement = p_front
+        if self.w_fl: self.w_fl.Placement = p_front
+        if self.w_rr: self.w_rr.Placement = p_rear
+        if self.w_rl: self.w_rl.Placement = p_rear
+
+        # 2. Z-Axis TR20x4 Leadscrew (coupled 360 deg per 4 mm pitch!) & Z-Carriage Probe
+        z_s = max(-600.0, min(0.0, float(z_stroke)))
+        if self.z_screw:
+            self.z_screw.Placement = _rot_around((0.0, Y_TR20_AXIS, 400.0), (0, 0, 1), (z_s / 4.0) * 360.0)
+        z_plc = App.Placement(App.Vector(0.0, 0.0, z_s), App.Rotation())
+        if self.z_car:
+            self.z_car.Placement = z_plc
+
+        # 3. Coaxial Plunger TR8x2 Leadscrew (2 mm pitch) & Plunger Rod/Brush (riding on Z-Carriage!)
+        pl_s = max(-355.0, min(0.0, float(plunger_stroke)))
+        if self.pl_screw:
+            pl_rot = _rot_around((0.0, Y_PROBE, 850.0), (0, 0, 1), (pl_s / 2.0) * 360.0)
+            self.pl_screw.Placement = z_plc.multiply(pl_rot)
+        if self.pl_rod:
+            self.pl_rod.Placement = App.Placement(App.Vector(0.0, 0.0, z_s + pl_s), App.Rotation())
+
+        # 4. Measuring Cup X-Axis TR8x4 Leadscrew (4 mm pitch) & Cup Shuttle
+        cx = max(-95.0, min(102.0, float(cup_x)))
+        if self.cup_screw:
+            self.cup_screw.Placement = _rot_around((0.0, Y_TR8X, Z_TR8X), (1, 0, 0), (cx / 4.0) * 360.0)
+        cup_plc = App.Placement(App.Vector(cx, 0.0, 0.0), App.Rotation())
+        if self.cup_shuttle:
+            self.cup_shuttle.Placement = cup_plc
+
+        # 5. Bottom Dump Flap Hinge (riding on Cup Shuttle, rotating -flap_deg around hinge pin!)
+        fd = max(0.0, min(88.0, float(flap_deg)))
+        if self.cup_flap:
+            flap_rot = _rot_around((0.0, Y_FLAP_HINGE, Z_FLAP_HINGE), (1, 0, 0), -fd)
+            self.cup_flap.Placement = cup_plc.multiply(flap_rot)
+
+        # 6. Dynamic HGR15 Accordion Bellows Compression / Extension
+        if update_bellows and self._bel_lo_orig and self._bel_hi_orig:
+            if self._last_z_for_bellows is None or abs(z_s - self._last_z_for_bellows) > 2.0:
+                self._last_z_for_bellows = z_s
+                # Lower bellows compresses from 665mm down to 65mm at full -600mm plunge
+                lo_target = max(45.0, BEL_LO_LEN0 + z_s)
+                s_lo = lo_target / BEL_LO_LEN0
+                m_lo = App.Matrix()
+                m_lo.move(0, 0, -BEL_LO_Z0)
+                m_lo.scale(1.0, 1.0, s_lo)
+                m_lo.move(0, 0, BEL_LO_Z0)
+                self.bel_lo.Shape = self._bel_lo_orig.transformGeometry(m_lo)
+
+                # Upper bellows extends from 63mm up to 663mm at full -600mm plunge
+                hi_target = max(60.0, BEL_HI_LEN0 - z_s)
+                s_hi = hi_target / BEL_HI_LEN0
+                m_hi = App.Matrix()
+                m_hi.move(0, 0, -BEL_HI_Z1)
+                m_hi.scale(1.0, 1.0, s_hi)
+                m_hi.move(0, 0, BEL_HI_Z1)
+                self.bel_hi.Shape = self._bel_hi_orig.transformGeometry(m_hi)
+
+        Gui.updateGui()
+
+
+class KretShowoffPanel(QtGui.QDialog):
+    def __init__(self, doc, parent=None):
+        super().__init__(parent or Gui.getMainWindow())
+        self.setWindowTitle("Kret Pomiarowy V4 — Working Assembly Show-Off")
+        self.setMinimumWidth(420)
+        self.ctrl = KretShowoffController(doc)
+        self.anim_timer = QtCore.QTimer(self)
+        self.anim_timer.timeout.connect(self._on_anim_tick)
+        self.anim_t = 0.0
+        self._build_ui()
+
+    def _add_slider(self, layout, label_txt, vmin, vmax, vinit, unit):
+        row = QtGui.QHBoxLayout()
+        lbl = QtGui.QLabel(label_txt)
+        lbl.setFixedWidth(155)
+        sld = QtGui.QSlider(QtCore.Qt.Horizontal)
+        sld.setRange(int(vmin), int(vmax))
+        sld.setValue(int(vinit))
+        val = QtGui.QLabel(f"{vinit} {unit}")
+        val.setFixedWidth(72)
+        val.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+        sld.valueChanged.connect(lambda v, vl=val, u=unit: (vl.setText(f"{v} {u}"), self._apply_sliders()))
+        row.addWidget(lbl)
+        row.addWidget(sld)
+        row.addWidget(val)
+        layout.addLayout(row)
+        return sld
+
+    def _build_ui(self):
+        lay = QtGui.QVBoxLayout(self)
+
+        title = QtGui.QLabel("<b>Kret Pomiarowy V4 — Interactive Kinematics</b>")
+        title.setAlignment(QtCore.Qt.AlignCenter)
+        lay.addWidget(title)
+
+        self.stage_lbl = QtGui.QLabel("Status: Ready (Travel Pose)")
+        self.stage_lbl.setStyleSheet("color: #1a5276; font-weight: bold; padding: 4px;")
+        self.stage_lbl.setAlignment(QtCore.Qt.AlignCenter)
+        lay.addWidget(self.stage_lbl)
+
+        # Sliders
+        self.s_wheel = self._add_slider(lay, "4WD ATV Wheels:", -360, 360, 0, "deg")
+        self.s_z = self._add_slider(lay, "Z-Mast (TR20x4):", -600, 0, 0, "mm")
+        self.s_pl = self._add_slider(lay, "Plunger (TR8x2):", -355, 0, 0, "mm")
+        self.s_cup = self._add_slider(lay, "Cup X (TR8x4):", -95, 102, 0, "mm")
+        self.s_flap = self._add_slider(lay, "Dump Flap Servo:", 0, 85, 0, "deg")
+
+        # Pose preset buttons
+        grid = QtGui.QGridLayout()
+        poses = [
+            ("1. Travel / Ready", (0, 0, 0, 0, 0), "Pose 1: Travel / Ready (250mm cup clearance)"),
+            ("2. Plunge 20cm Soil", (0, -600, 0, -95, 0), "Pose 2: Full 600mm Z-Stroke -> Tip at Z = -200mm!"),
+            ("3. Eject Core to Cup", (0, 0, -355, 0, 0), "Pose 3: Plunger & Nylon Brush Ejecting Core"),
+            ("4. 7-in-1 5-Pin Measure", (0, 0, 0, 102, 0), "Pose 4: Cup Stabbed onto 5x 7-in-1 Needles"),
+            ("5. Dump Soil Sample", (0, 0, 0, -95, 85), "Pose 5: Dump Flap Open 85° (Clear of Probe)"),
+        ]
+        for i, (txt, vals, desc) in enumerate(poses):
+            btn = QtGui.QPushButton(txt)
+            btn.clicked.connect(lambda _=False, v=vals, d=desc: self._set_sliders(*v, desc=d))
+            grid.addWidget(btn, i // 2, i % 2)
+
+        btn_soil = QtGui.QPushButton("Toggle Soil Plane (Z=0)")
+        btn_soil.clicked.connect(self._toggle_soil)
+        grid.addWidget(btn_soil, 2, 1)
+        lay.addLayout(grid)
+
+        # Animation controls
+        anim_row = QtGui.QHBoxLayout()
+        self.btn_play = QtGui.QPushButton("▶ Play Full Sampling Cycle")
+        self.btn_play.setStyleSheet("background-color: #1e8449; color: white; font-weight: bold; padding: 6px;")
+        self.btn_play.clicked.connect(self._start_anim)
+        self.btn_stop = QtGui.QPushButton("■ Stop")
+        self.btn_stop.clicked.connect(self._stop_anim)
+        self.btn_reset = QtGui.QPushButton("Reset")
+        self.btn_reset.clicked.connect(lambda: (self._stop_anim(), self._set_sliders(0, 0, 0, 0, 0, "Reset to Travel Pose")))
+        anim_row.addWidget(self.btn_play)
+        anim_row.addWidget(self.btn_stop)
+        anim_row.addWidget(self.btn_reset)
+        lay.addLayout(anim_row)
+
+    def _toggle_soil(self):
+        if self.ctrl.soil and self.ctrl.soil.ViewObject:
+            self.ctrl.soil.ViewObject.Visibility = not self.ctrl.soil.ViewObject.Visibility
+            Gui.updateGui()
+
+    def _set_sliders(self, w, z, pl, cx, fl, desc=None):
+        for sld, v in [(self.s_wheel, w), (self.s_z, z), (self.s_pl, pl), (self.s_cup, cx), (self.s_flap, fl)]:
+            sld.blockSignals(True)
+            sld.setValue(int(round(v)))
+            sld.blockSignals(False)
+        if desc:
+            self.stage_lbl.setText(desc)
+        self._apply_sliders()
+
+    def _apply_sliders(self):
+        self.ctrl.set_pose(
+            wheel_deg=self.s_wheel.value(),
+            z_stroke=self.s_z.value(),
+            plunger_stroke=self.s_pl.value(),
+            cup_x=self.s_cup.value(),
+            flap_deg=self.s_flap.value(),
+            update_bellows=not self.anim_timer.isActive(),  # Fast smooth FPS during animation!
+        )
+
+    def _start_anim(self):
+        if self.ctrl.soil and self.ctrl.soil.ViewObject:
+            self.ctrl.soil.ViewObject.Visibility = True
+        self.anim_t = 0.0
+        self.anim_timer.start(40)  # 25 FPS smooth live presentation
+
+    def _stop_anim(self):
+        self.anim_timer.stop()
+        # Update bellows cleanly at resting Z position
+        self.ctrl.set_pose(
+            wheel_deg=self.s_wheel.value(),
+            z_stroke=self.s_z.value(),
+            plunger_stroke=self.s_pl.value(),
+            cup_x=self.s_cup.value(),
+            flap_deg=self.s_flap.value(),
+            update_bellows=True,
+        )
+
+    def closeEvent(self, event):
+        self.anim_timer.stop()
+        super().closeEvent(event)
+
+    def _on_anim_tick(self):
+        # Stop cleanly if the document was closed or replaced
+        try:
+            _ = self.ctrl.z_car.Name
+        except Exception:
+            self.anim_timer.stop()
+            return
+        # 8-stage smooth sampling cycle (total ~16 seconds per loop)
+        dt = 0.04
+        self.anim_t = (self.anim_t + dt) % 16.0
+        t = self.anim_t
+
+        def lerp(a, b, u):
+            u = max(0.0, min(1.0, u))
+            s = u * u * (3.0 - 2.0 * u)  # smoothstep
+            return a + (b - a) * s
+
+        w, z, pl, cx, fl = 0.0, 0.0, 0.0, 0.0, 0.0
+        if t < 2.0:
+            w = lerp(0, 360, t / 2.0)
+            msg = "Stage 1/8: Driving to GPS Sampling Point (4WD ATV)"
+        elif t < 3.2:
+            cx = lerp(0, -95, (t - 2.0) / 1.2)
+            msg = "Stage 2/8: Cup Shuttles Clear on TR8x4 (-95 mm)"
+        elif t < 5.6:
+            cx = -95
+            z = lerp(0, -600, (t - 3.2) / 2.4)
+            msg = f"Stage 3/8: TR20x4 Plunging Probe to -20 cm ({z:.0f} mm)"
+        elif t < 7.8:
+            cx = -95
+            z = lerp(-600, 0, (t - 5.6) / 2.2)
+            msg = f"Stage 4/8: Extracting Soil Core ({z:.0f} mm)"
+        elif t < 9.0:
+            cx = lerp(-95, 0, (t - 7.8) / 1.2)
+            msg = "Stage 5/8: Positioning Measuring Cup Under Probe"
+        elif t < 11.4:
+            u = (t - 9.0) / 2.4
+            pl = lerp(0, -355, u * 2.0) if u < 0.5 else lerp(-355, 0, (u - 0.5) * 2.0)
+            msg = "Stage 6/8: TR8x2 Plunger + Nylon Brush Ejecting Core"
+        elif t < 13.6:
+            u = (t - 11.4) / 2.2
+            if u < 0.45:
+                cx = lerp(0, 102, u / 0.45)
+            elif u < 0.75:
+                cx = 102
+            else:
+                cx = lerp(102, -95, (u - 0.75) / 0.25)
+            msg = "Stage 7/8: 7-in-1 5-Pin Soil Measurement (RS485)"
+        else:
+            cx = -95
+            u = (t - 13.6) / 2.4
+            if u < 0.35:
+                fl = lerp(0, 85, u / 0.35)
+            elif u < 0.65:
+                fl = 85
+            elif u < 0.85:
+                fl = lerp(85, 0, (u - 0.65) / 0.20)
+            else:
+                cx = lerp(-95, 0, (u - 0.85) / 0.15)
+            msg = "Stage 8/8: Dumping Soil Sample & Returning to Ready"
+
+        self.stage_lbl.setText(msg)
+        self._set_sliders(w, z, pl, cx, fl)
+
+
+# Launch floating control panel inside FreeCAD GUI
+_doc = ensure_working_assembly_open()
+global _KRET_SHOWOFF_PANEL
+try:
+    if _KRET_SHOWOFF_PANEL is not None:
+        _KRET_SHOWOFF_PANEL.close()
+except Exception:
+    pass
+_KRET_SHOWOFF_PANEL = KretShowoffPanel(_doc)
+_KRET_SHOWOFF_PANEL.show()

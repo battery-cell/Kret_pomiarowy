@@ -1,0 +1,30 @@
+# FreeCAD Macro: Regenerate Kret Pomiarowy V4 Under-Chassis directly in FreeCAD GUI
+# Usage: Open FreeCAD -> Macro -> Execute Kret_Pomiarowy_V4_Build.FCMacro
+import os
+import sys
+import importlib
+
+MACRO_DIR = os.path.dirname(os.path.abspath(__file__))
+CAD_DIR = os.path.join(MACRO_DIR, "cad_v4")
+if CAD_DIR not in sys.path:
+    sys.path.insert(0, CAD_DIR)
+
+import params
+import sub01_underchassis_frame
+import sub02_underchassis_drivetrain
+import sub03_probe_mast_v4
+import sub04_cup_and_electronics_v4
+import build_kret_v4
+
+for mod in (params, sub01_underchassis_frame, sub02_underchassis_drivetrain,
+            sub03_probe_mast_v4, sub04_cup_and_electronics_v4, build_kret_v4):
+    importlib.reload(mod)
+
+doc, invalid_cnt, collisions = build_kret_v4.build_all(save_files=True)
+
+try:
+    import FreeCADGui as Gui
+    Gui.ActiveDocument.ActiveView.viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
+except Exception:
+    pass

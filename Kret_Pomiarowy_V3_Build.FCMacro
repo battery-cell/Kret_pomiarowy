@@ -1,0 +1,30 @@
+# FreeCAD Macro: Regenerate Kret Pomiarowy V3 Redesign directly in FreeCAD GUI
+# Usage: Open FreeCAD -> Macro -> Execute Kret_Pomiarowy_V3_Build.FCMacro
+import os
+import sys
+import importlib
+
+MACRO_DIR = os.path.dirname(os.path.abspath(__file__))
+CAD_DIR = os.path.join(MACRO_DIR, "cad_v3")
+if CAD_DIR not in sys.path:
+    sys.path.insert(0, CAD_DIR)
+
+import params
+import sub01_frame_chassis
+import sub02_drivetrain_wheels
+import sub03_probe_mast_trapezoidal
+import sub04_cup_x_and_electronics
+import build_kret_v3
+
+for mod in (params, sub01_frame_chassis, sub02_drivetrain_wheels,
+            sub03_probe_mast_trapezoidal, sub04_cup_x_and_electronics, build_kret_v3):
+    importlib.reload(mod)
+
+doc, invalid_cnt, collisions = build_kret_v3.build_all(save_files=True)
+
+try:
+    import FreeCADGui as Gui
+    Gui.ActiveDocument.ActiveView.viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
+except Exception:
+    pass
