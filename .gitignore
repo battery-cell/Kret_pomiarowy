@@ -1,0 +1,31 @@
+# FreeCAD backups and temporary files
+*.FCBak
+*.FCStd1
+*.FCStd2
+*.FCStd3
+*.fcstd1
+
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# CalculiX / FEA solver working outputs & intermediate per-case documents
+fea_v4/ccx_work_*/
+fea_v4/*.FCStd
+*.frd
+*.inp
+*.12d
+*.cvg
+*.sta
+*.dat
+spooles.out
+
+# Intermediate unannotated FEA render duplicates
+renders_fea_v4/raw/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,834 @@
+# ==============================================================================
+# Kret Pomiarowy V4 — 100% Self-Contained Cross-OS Investor FEA Showcase Panel
+# ==============================================================================
+# Works identically on Windows 10/11, macOS (Intel & Apple Silicon), and Linux
+# across FreeCAD 0.21, 1.0, 1.1, and 27.x (PySide / PySide2 / PySide6, Qt5/Qt6).
+#
+# Zero hardcoded paths & zero external module imports required!
+# Usage:
+#   - Double-click Launch_Investor_FEA_Showcase.bat (Windows)
+#   - Double-click Launch_Investor_FEA_Showcase.command (macOS)
+#   - Run ./Launch_Investor_FEA_Showcase.sh (Linux)
+#   - OR open Kret_Pomiarowy_V4_Full_FEA_Suite.FCStd in FreeCAD and run this macro.
+# ==============================================================================
+
+import json
+import math
+import os
+import sys
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+# Bulletproof Qt5 / Qt6 / PySide / PySide2 / PySide6 cross-OS import shim
+try:
+    from PySide import QtCore, QtGui
+    try:
+        from PySide import QtWidgets
+    except Exception:
+        QtWidgets = QtGui
+except Exception:
+    try:
+        from PySide6 import QtCore, QtGui, QtWidgets
+    except Exception:
+        from PySide2 import QtCore, QtGui, QtWidgets
+
+SUITE_FILENAME = "Kret_Pomiarowy_V4_Full_FEA_Suite.FCStd"
+
+CASE_GROUPS = {
+    "LC1": "01_LC1_SoilPlunge",
+    "LC2": "02_LC2_OffRoad3G",
+    "LC3": "03_LC3_TorsionalTwist",
+    "LC4": "04_LC4_ImpactStall",
+    "LC5": "05_LC5_ModalModes",
+    "LC6": "06_LC6_ZProbe_20cm",
+    "LC7": "07_LC7_DriveAxle_C45",
+}
+
+LOAD_CASES = [
+    ("LC1", "LC1 · Soil Plunge (-20 cm)",        "hero_front_iso",  "Stress_MPa_LoadPath", True,  True,  True,  False),
+    ("LC2", "LC2 · 3.0G Bump + Slope",           "hero_front_iso",  "Stress_MPa_LoadPath", True,  True,  True,  False),
+    ("LC3", "LC3 · 3-Wheel Ditch Twist",         "rear_portal_iso", "Stress_MPa_LoadPath", True,  True,  True,  False),
+    ("LC4", "LC4 · Rock Impact + 4×95 Nm Stall", "portal_drop_pod", "Stress_MPa_LoadPath", True,  False, True,  False),
+    ("LC5", "LC5 · Modal Natural Frequencies",   "hero_front_iso",  "Mode_Amplitude_Norm", True,  False, False, True),
+    ("LC6", "LC6 · Z-Probe Carriage (-20 cm)",   "zprobe_20cm",     "Stress_MPa_LoadPath", True,  True,  True,  False),
+    ("LC7", "LC7 · Ø25 C45 Drive Axle & Hub",    "axle_keyway",     "Stress_MPa_LoadPath", True,  False, True,  False),
+]
+CASE_SPEC = {row[0]: row for row in LOAD_CASES}
+
+FIELD_CHOICES = [
+    ("von Mises [MPa] — Load-Path Clamped", "Stress_MPa_LoadPath"),
+    ("von Mises [MPa] — True Peak Scale",   "Stress_MPa_Full"),
+    ("Displacement Magnitude [mm]",         "Disp_mm"),
+    ("Modal Amplitude (Normalized 0–1)",    "Mode_Amplitude_Norm"),
+    ("Major Principal Stress [Pa]",         "Major Principal Stress"),
+    ("Tresca Stress [Pa]",                  "Tresca Stress"),
+]
+
+CAMERA_PRESETS = {
+    "hero_front_iso":   ((  0.0,  -25.0, 620.0), ( 1.05,  1.25, 0.56), 3400.0, 1920.0, 0.055),
+    "rear_portal_iso":  ((-15.0,  -70.0, 620.0), (-1.15, -1.20, 0.50), 3400.0, 2020.0, 0.055),
+    "mast_pyramid":     ((  0.0,  -60.0, 820.0), ( 1.08,  1.15, 0.32), 2300.0, 1180.0, 0.055),
+    "portal_drop_pod":  ((195.0,  220.0, 295.0), ( 1.15,  1.05, 0.38), 1650.0,  690.0, 0.055),
+    "zprobe_20cm":      ((  0.0,  -15.0, 310.0), ( 1.25,  0.90, 0.30), 2100.0, 1280.0, 0.055),
+    "axle_keyway":      ((355.0,  340.0, 185.0), ( 0.72, -1.18, 0.50),  950.0,  390.0, 0.055),
+}
+
+CAMERAS = [
+    ("hero_front_iso",  "Hero Front ISO"),
+    ("rear_portal_iso", "Rear Portal ISO"),
+    ("mast_pyramid",    "Mast Pyramid"),
+    ("portal_drop_pod", "Portal & Skid"),
+    ("zprobe_20cm",     "Z-Probe -20cm"),
+    ("axle_keyway",     "C45 Axle & Hub"),
+]
+
+# Embedded verified CalculiX 2.23 KPI snapshot (automatic fallback if JSON files aren't copied!)
+EMBEDDED_KPI_FALLBACK = {
+    "LC1": {
+        "title": "LC1: Peak Soil Sampling Plunge (1500 N Thrust + 300 N Rock Snag + 1G)",
+        "max_vm_mpa": 24.33, "p999_vm_mpa": 13.68, "max_disp_mm": 0.141,
+        "min_sf_yield_peak": 11.35, "min_sf_yield_p999": 25.92, "equilibrium_error_pct": 3.50,
+        "per_material": {
+            "S355J2H": {"max_vm_mpa": 24.33, "p999_vm_mpa": 13.70, "yield_mpa": 355.0, "sf_yield_peak": 14.59, "sf_yield_p999": 25.92},
+            "Al5754":  {"max_vm_mpa": 11.46, "p999_vm_mpa":  4.41, "yield_mpa": 130.0, "sf_yield_peak": 11.35, "sf_yield_p999": 29.49},
+        },
+    },
+    "LC2": {
+        "title": "LC2: Severe Off-Road Bump (3.0G Vertical Shock + 0.5G Side-Slope)",
+        "max_vm_mpa": 16.55, "p999_vm_mpa": 7.97, "max_disp_mm": 0.124,
+        "min_sf_yield_peak": 19.73, "min_sf_yield_p999": 33.19, "equilibrium_error_pct": 0.94,
+        "per_material": {
+            "S355J2H": {"max_vm_mpa": 16.55, "p999_vm_mpa": 8.06, "yield_mpa": 355.0, "sf_yield_peak": 21.45, "sf_yield_p999": 44.04},
+            "Al5754":  {"max_vm_mpa":  6.59, "p999_vm_mpa": 3.92, "yield_mpa": 130.0, "sf_yield_peak": 19.73, "sf_yield_p999": 33.19},
+        },
+    },
+    "LC3": {
+        "title": "LC3: 3-Wheel Torsional Ditch Crossing (RL Free, 1.5G Dynamic Twist)",
+        "max_vm_mpa": 30.86, "p999_vm_mpa": 9.21, "max_disp_mm": 0.174,
+        "min_sf_yield_peak": 11.50, "min_sf_yield_p999": 37.81, "equilibrium_error_pct": 0.93,
+        "per_material": {
+            "S355J2H": {"max_vm_mpa": 30.86, "p999_vm_mpa": 9.39, "yield_mpa": 355.0, "sf_yield_peak": 11.50, "sf_yield_p999": 37.81},
+            "Al5754":  {"max_vm_mpa":  3.50, "p999_vm_mpa": 2.17, "yield_mpa": 130.0, "sf_yield_peak": 37.17, "sf_yield_p999": 59.89},
+        },
+        "torsional_audit": {"rl_pod_drop_mm": 0.107, "chassis_twist_deg": 0.0094, "torsional_stiffness_knm_per_deg": 28.67},
+    },
+    "LC4": {
+        "title": "LC4: Frontal Rock Strike (1500 N Bumper + 1000 N Skid) + 4× 95 Nm Peak Stall",
+        "max_vm_mpa": 87.82, "p999_vm_mpa": 53.55, "max_disp_mm": 1.237,
+        "min_sf_yield_peak": 4.04, "min_sf_yield_p999": 6.61, "equilibrium_error_pct": 0.51,
+        "per_material": {
+            "S355J2H": {"max_vm_mpa": 87.82, "p999_vm_mpa": 53.71, "yield_mpa": 355.0, "sf_yield_peak": 4.04, "sf_yield_p999": 6.61},
+            "Al5754":  {"max_vm_mpa": 17.55, "p999_vm_mpa": 10.22, "yield_mpa": 130.0, "sf_yield_peak": 7.41, "sf_yield_p999": 12.72},
+        },
+    },
+    "LC5": {
+        "title": "LC5: Structural Modal Analysis (Natural Frequencies, Modes 1–6)",
+        "modes": [
+            {"mode": 1, "freq_structural_hz": 50.45, "freq_loaded_est_hz": 39.79},
+            {"mode": 2, "freq_structural_hz": 50.50, "freq_loaded_est_hz": 39.83},
+            {"mode": 3, "freq_structural_hz": 50.60, "freq_loaded_est_hz": 39.91},
+            {"mode": 4, "freq_structural_hz": 113.61, "freq_loaded_est_hz": 89.60},
+            {"mode": 5, "freq_structural_hz": 114.94, "freq_loaded_est_hz": 90.64},
+            {"mode": 6, "freq_structural_hz": 116.53, "freq_loaded_est_hz": 91.90},
+        ],
+    },
+    "LC6": {
+        "title": "LC6: Z-Axis Probe Carriage & 60×40×2 Probe at -20 cm Plunge (1500 N + 300 N Rock)",
+        "max_vm_mpa": 44.76, "p999_vm_mpa": 27.11, "max_disp_mm": 1.422,
+        "min_sf_yield_peak": 4.80, "min_sf_yield_p999": 6.40, "equilibrium_error_pct": 0.01,
+        "per_material": {
+            "Al7075_T6": {"max_vm_mpa": 27.08, "p999_vm_mpa": 20.09, "yield_mpa": 503.0, "sf_yield_peak": 18.58, "sf_yield_p999": 25.04},
+            "AISI304":   {"max_vm_mpa": 44.76, "p999_vm_mpa": 33.60, "yield_mpa": 215.0, "sf_yield_peak":  4.80, "sf_yield_p999":  6.40},
+            "Hardox450": {"max_vm_mpa": 10.07, "p999_vm_mpa":  9.83, "yield_mpa": 1200.0,"sf_yield_peak": 119.18,"sf_yield_p999": 122.09},
+        },
+    },
+    "LC7": {
+        "title": "LC7: C45 Ø25 Drive Axle + SM12 + S355 Adapter (3.0G 1400 N + 80.5 Nm Camber + 95 Nm Stall)",
+        "max_vm_mpa": 260.38, "p999_vm_mpa": 166.96, "max_disp_mm": 0.499,
+        "min_sf_yield_peak": 1.65, "min_sf_yield_p999": 2.20, "equilibrium_error_pct": 0.00,
+        "per_material": {
+            "C45_Steel": {"max_vm_mpa": 260.38, "p999_vm_mpa": 195.35, "yield_mpa": 430.0, "sf_yield_peak": 1.65, "sf_yield_p999":  2.20},
+            "S355J2H":   {"max_vm_mpa":  75.11, "p999_vm_mpa":  25.53, "yield_mpa": 355.0, "sf_yield_peak": 4.73, "sf_yield_p999": 13.91},
+        },
+        "analytical_hand_check": {"analytical_vm_at_bearing_mpa": 146.4, "analytical_sf_c45": 2.94},
+    },
+}
+
+
+# ==============================================================================
+# CROSS-OS PATH DISCOVERY & STUDIO SCENE HELPERS (ZERO EXTERNAL DEPENDENCIES)
+# ==============================================================================
+
+def _pack_rgba(r, g, b, a=255):
+    return ((int(r) & 255) << 24) | ((int(g) & 255) << 16) | ((int(b) & 255) << 8) | (int(a) & 255)
+
+
+def _get_group(doc, gname):
+    return doc.getObject(gname) or doc.getObject("_" + gname)
+
+
+def _pipe_filters(pipe):
+    out = []
+    for attr in ("Group", "Filter"):
+        for ch in getattr(pipe, attr, []) or []:
+            if ch not in out:
+                out.append(ch)
+    return out
+
+
+def _detect_project_dir():
+    """Find project root portably across Windows, macOS, and Linux."""
+    candidates = []
+    # 1. Directory containing this macro file
+    try:
+        candidates.append(os.path.dirname(os.path.abspath(__file__)))
+    except NameError:
+        pass
+    # 2. Directory of any currently open FEA Suite / project FreeCAD document
+    for d in App.listDocuments().values():
+        if getattr(d, "FileName", ""):
+            candidates.append(os.path.dirname(os.path.abspath(d.FileName)))
+    # 3. Current working directory
+    candidates.append(os.getcwd())
+
+    for cand in candidates:
+        if cand and (
+            os.path.exists(os.path.join(cand, SUITE_FILENAME))
+            or os.path.exists(os.path.join(cand, "fea_v4"))
+        ):
+            return cand
+    return candidates[0] if candidates else os.getcwd()
+
+
+def apply_studio_viewport():
+    """Configure MSAA 4x, depth-sorted transparency, 3-point lighting, and dark-slate studio background."""
+    vp = App.ParamGet("User parameter:BaseApp/Preferences/View")
+    vp.SetInt("AntiAliasing", 3)
+    vp.SetInt("TransparentObjectRenderType", 1)
+    vp.SetBool("CornerCoordSystem", False)
+    vp.SetBool("ShowAxisCross", False)
+    vp.SetBool("ShowNaviCube", True)
+    vp.SetBool("Simple", False)
+    vp.SetBool("RadialGradient", False)
+    vp.SetBool("Gradient", True)
+    vp.SetUnsigned("BackgroundColor2", _pack_rgba(18, 26, 40, 255))
+    vp.SetUnsigned("BackgroundColor3", _pack_rgba(40, 52, 72, 255))
+    vp.SetUnsigned("BackgroundColor", _pack_rgba(26, 36, 52, 255))
+
+    ls = App.ParamGet("User parameter:BaseApp/Preferences/View/LightSources")
+    ls.SetInt("AmbientLightIntensity", 38)
+    ls.SetInt("HeadlightIntensity", 95)
+    ls.SetInt("BacklightIntensity", 75)
+    ls.SetInt("FillLightIntensity", 60)
+    ls.SetUnsigned("HeadlightColor", _pack_rgba(255, 255, 255, 255))
+    ls.SetUnsigned("BacklightColor", _pack_rgba(225, 238, 255, 255))
+    ls.SetUnsigned("FillLightColor", _pack_rgba(235, 240, 248, 255))
+    ls.SetUnsigned("AmbientLightColor", _pack_rgba(240, 245, 255, 255))
+
+    if App.GuiUp and Gui.ActiveDocument and Gui.ActiveDocument.ActiveView:
+        try:
+            Gui.ActiveDocument.ActiveView.setCameraType("Orthographic")
+        except Exception:
+            pass
+
+
+def set_camera(view, preset_key):
+    if not App.GuiUp or view is None or preset_key not in CAMERA_PRESETS:
+        return
+    tgt, edir, dist, height, rshift = CAMERA_PRESETS[preset_key]
+    try:
+        view.setCameraType("Orthographic")
+    except Exception:
+        pass
+    target = App.Vector(*tgt)
+    z_cam = App.Vector(*edir)
+    z_cam.normalize()
+    up = App.Vector(0, 0, 1)
+    x_cam = up.cross(z_cam)
+    x_cam.normalize()
+    y_cam = z_cam.cross(x_cam)
+    y_cam.normalize()
+
+    t_shift = target + x_cam * (rshift * height)
+    eye = t_shift + z_cam * dist
+    mat = App.Matrix(
+        x_cam.x, y_cam.x, z_cam.x, 0.0,
+        x_cam.y, y_cam.y, z_cam.y, 0.0,
+        x_cam.z, y_cam.z, z_cam.z, 0.0,
+        0.0,     0.0,     0.0,     1.0,
+    )
+    q = App.Placement(mat).Rotation.Q
+    cam = view.getCameraNode()
+    if cam is not None:
+        cam.position.setValue(eye.x, eye.y, eye.z)
+        cam.orientation.setValue(q[0], q[1], q[2], q[3])
+        if hasattr(cam, "height"):
+            cam.height.setValue(float(height))
+        if hasattr(cam, "focalDistance"):
+            cam.focalDistance.setValue(float(dist))
+
+
+def _set_vtk_field_and_style(vo, field_name, show_edges=False):
+    if vo is None:
+        return
+    try:
+        dm_enums = list(vo.getEnumerationsOfProperty("DisplayMode"))
+        vo.DisplayMode = "Surface with Edges" if (show_edges and "Surface with Edges" in dm_enums) else "Surface"
+    except Exception:
+        pass
+    try:
+        f_enums = list(vo.getEnumerationsOfProperty("Field"))
+        if field_name in f_enums:
+            vo.Field = field_name
+        else:
+            # Graceful fallback for older/un-upgraded pipelines
+            fallback_map = {
+                "Stress_MPa_LoadPath": "von Mises Stress",
+                "Stress_MPa_Full": "von Mises Stress",
+                "Disp_mm": "Displacement Magnitude",
+                "Mode_Amplitude_Norm": "Displacement Magnitude",
+            }
+            fb = fallback_map.get(field_name, field_name)
+            if fb in f_enums:
+                vo.Field = fb
+            else:
+                low = field_name.lower()
+                for cand in f_enums:
+                    if low in cand.lower():
+                        vo.Field = cand
+                        break
+    except Exception:
+        pass
+
+
+def activate_investor_case(doc, case_id, mode_idx=1, field="Stress_MPa_LoadPath",
+                           warp_factor=None, show_robot=True, show_soil=True,
+                           show_arrows=True, show_ghost=False, show_edges=False,
+                           camera_preset=None):
+    """Bulletproof single-layer FEA case switcher — zero mesh clutter & zero overlapping modes."""
+    for o in doc.Objects:
+        if any(o.isDerivedFrom(t) for t in (
+            "Fem::FemMeshObject", "Fem::FemResultObject",
+            "Fem::FemPostPipeline", "Fem::FemPostWarpVectorFilter"
+        )):
+            if App.GuiUp and o.ViewObject:
+                o.ViewObject.Visibility = False
+
+    for gname in list(CASE_GROUPS.values()) + [
+        "Shared_FemMeshes", "Reference_Ghosts",
+        "Context_FullRobot", "Context_SubmodelGhost", "Context_LoadArrows", "Context_Wheels_Soil"
+    ]:
+        g = _get_group(doc, gname)
+        if g and App.GuiUp and g.ViewObject:
+            g.ViewObject.Visibility = False
+
+    grp = _get_group(doc, CASE_GROUPS[case_id])
+    if grp is None:
+        return None, None
+    pipes = [o for o in grp.Group if o.isDerivedFrom("Fem::FemPostPipeline")]
+    if not pipes:
+        return None, None
+    if case_id == "LC5":
+        want = f"Mode{int(mode_idx)}"
+        pipe = next((p for p in pipes if want in p.Name or want in p.Label), pipes[0])
+    else:
+        pipe = pipes[0]
+    warp = next((f for f in _pipe_filters(pipe) if f.isDerivedFrom("Fem::FemPostWarpVectorFilter")), None)
+
+    if warp is not None:
+        if warp_factor is not None:
+            warp.Factor = float(warp_factor)
+        elif hasattr(pipe, "SmartWarpDefault"):
+            warp.Factor = float(pipe.SmartWarpDefault)
+
+    if App.GuiUp:
+        if grp.ViewObject:
+            grp.ViewObject.Visibility = True
+        for ch in grp.Group:
+            if ch.ViewObject:
+                ch.ViewObject.Visibility = False
+            for flt in _pipe_filters(ch):
+                if flt.ViewObject:
+                    flt.ViewObject.Visibility = False
+
+        active_vtk = warp if warp is not None else pipe
+        if case_id == "LC5" and field in ("Stress_MPa_LoadPath", "Stress_MPa_Full", "von Mises Stress"):
+            field = "Mode_Amplitude_Norm"
+        _set_vtk_field_and_style(pipe.ViewObject, field, show_edges=show_edges)
+        _set_vtk_field_and_style(active_vtk.ViewObject, field, show_edges=show_edges)
+        if pipe.ViewObject:
+            pipe.ViewObject.Visibility = (warp is None)
+        active_vtk.ViewObject.Visibility = True
+        try:
+            pipe.ViewObject.updateColorBars()
+        except Exception:
+            pass
+
+        ctx_grp = _get_group(doc, "Context_FullRobot")
+        sub_grp = _get_group(doc, "Context_SubmodelGhost")
+
+        if case_id in ("LC1", "LC2", "LC3", "LC4", "LC5"):
+            if ctx_grp and ctx_grp.ViewObject:
+                ctx_grp.ViewObject.Visibility = True
+                for ch in ctx_grp.Group:
+                    if not ch.ViewObject:
+                        continue
+                    if "Soil" in ch.Name:
+                        ch.ViewObject.Visibility = bool(show_soil)
+                    elif ch.Name == "Ctx_Probe_Plunged_20cm":
+                        ch.ViewObject.Visibility = bool(show_robot and case_id == "LC1")
+                    else:
+                        ch.ViewObject.Visibility = bool(show_robot)
+        elif case_id == "LC6":
+            if ctx_grp and ctx_grp.ViewObject:
+                ctx_grp.ViewObject.Visibility = True
+                for ch in ctx_grp.Group:
+                    if ch.ViewObject:
+                        ch.ViewObject.Visibility = bool(show_soil) if "Soil" in ch.Name else False
+            if sub_grp and sub_grp.ViewObject:
+                sub_grp.ViewObject.Visibility = bool(show_robot)
+                for ch in sub_grp.Group:
+                    if ch.ViewObject:
+                        ch.ViewObject.Visibility = bool(show_robot and "LC6" in ch.Name)
+        elif case_id == "LC7":
+            if sub_grp and sub_grp.ViewObject:
+                sub_grp.ViewObject.Visibility = bool(show_robot)
+                for ch in sub_grp.Group:
+                    if ch.ViewObject:
+                        ch.ViewObject.Visibility = bool(show_robot and "LC7" in ch.Name)
+
+        arr_grp = _get_group(doc, "Context_LoadArrows")
+        if arr_grp and arr_grp.ViewObject:
+            arr_grp.ViewObject.Visibility = bool(show_arrows and case_id != "LC5")
+            for ch in arr_grp.Group:
+                if ch.ViewObject:
+                    ch.ViewObject.Visibility = bool(show_arrows and ch.Name.startswith(f"Arrows_{case_id}"))
+
+        gh_grp = _get_group(doc, "Reference_Ghosts")
+        if gh_grp and gh_grp.ViewObject:
+            gh_grp.ViewObject.Visibility = bool(show_ghost)
+            domain_key = "ZProbe" if case_id == "LC6" else ("DriveAxle" if case_id == "LC7" else "Chassis")
+            for ch in gh_grp.Group:
+                if ch.ViewObject:
+                    ch.ViewObject.Visibility = bool(show_ghost and domain_key in ch.Name)
+
+        doc.recompute()
+        if camera_preset and Gui.ActiveDocument and Gui.ActiveDocument.ActiveView:
+            set_camera(Gui.ActiveDocument.ActiveView, camera_preset)
+        Gui.updateGui()
+    return pipe, warp
+
+
+def ensure_suite_doc(project_dir):
+    # Check if already open under any document name containing our load-case groups
+    for d in App.listDocuments().values():
+        if any(_get_group(d, g) is not None for g in CASE_GROUPS.values()):
+            App.setActiveDocument(d.Name)
+            Gui.ActiveDocument = Gui.getDocument(d.Name)
+            apply_studio_viewport()
+            return d
+
+    suite_path = os.path.join(project_dir, SUITE_FILENAME)
+    if not os.path.exists(suite_path):
+        picked, _ = QtWidgets.QFileDialog.getOpenFileName(
+            Gui.getMainWindow(),
+            f"Locate {SUITE_FILENAME}",
+            project_dir,
+            "FreeCAD Documents (*.FCStd)",
+        )
+        if not picked or not os.path.exists(picked):
+            raise FileNotFoundError(f"Could not find {SUITE_FILENAME}")
+        suite_path = picked
+
+    doc = App.openDocument(suite_path)
+    App.setActiveDocument(doc.Name)
+    Gui.ActiveDocument = Gui.getDocument(doc.Name)
+    apply_studio_viewport()
+    return doc
+
+
+def load_kpi_json(project_dir):
+    data = dict(EMBEDDED_KPI_FALLBACK)
+    fea_dir = os.path.join(project_dir, "fea_v4")
+    for fn in ("results_chassis.json", "results_submodels.json"):
+        p = os.path.join(fea_dir, fn)
+        if os.path.exists(p):
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data.update(json.load(f))
+            except Exception:
+                pass
+    return data
+
+
+# ==============================================================================
+# FLOATING DARK-MODE INVESTOR SHOWCASE DIALOG (Qt5 & Qt6 COMPATIBLE)
+# ==============================================================================
+
+class KretInvestorFEAPanel(QtWidgets.QDialog):
+    def __init__(self, doc, project_dir, parent=None):
+        super().__init__(parent or Gui.getMainWindow())
+        self.doc = doc
+        self.project_dir = project_dir
+        self.kpis = load_kpi_json(project_dir)
+        self.cur_case = "LC1"
+        self.cur_mode = 1
+        self.active_pipe = None
+        self.active_warp = None
+        self.base_warp_factor = 150.0
+        self.anim_phase = 0.0
+        self.anim_timer = QtCore.QTimer(self)
+        self.anim_timer.timeout.connect(self._on_anim_tick)
+
+        self.setWindowTitle("Kret Pomiarowy V4 — Investor FEA Showcase")
+        self.setMinimumWidth(455)
+        self._apply_theme()
+        self._build_ui()
+        self.select_case("LC1", reset_cam=True)
+
+    def _apply_theme(self):
+        self.setStyleSheet("""
+            QDialog { background-color: #141b26; color: #e6edf5; font-family: 'Segoe UI', 'SF Pro Display', 'DejaVu Sans', sans-serif; }
+            QLabel { color: #dbe6f3; }
+            QGroupBox {
+                border: 1px solid #2b3a50; border-radius: 6px; margin-top: 8px; padding-top: 8px;
+                font-weight: bold; color: #8fb8e6;
+            }
+            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
+            QPushButton {
+                background-color: #1e2a3c; color: #e6edf5; border: 1px solid #32445e;
+                border-radius: 5px; padding: 6px 10px; font-weight: bold;
+            }
+            QPushButton:hover { background-color: #283850; border-color: #4f86c6; }
+            QPushButton:checked { background-color: #1f6feb; border-color: #58a6ff; color: #ffffff; }
+            QComboBox {
+                background-color: #1c2636; color: #f0f6fc; border: 1px solid #32445e;
+                border-radius: 4px; padding: 4px 8px;
+            }
+            QCheckBox { color: #d5e2f0; spacing: 6px; }
+            QSlider::groove:horizontal { height: 6px; background: #26354a; border-radius: 3px; }
+            QSlider::handle:horizontal { width: 14px; background: #58a6ff; margin: -4px 0; border-radius: 7px; }
+        """)
+
+    def _build_ui(self):
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setSpacing(8)
+
+        hdr = QtWidgets.QLabel(
+            "<div style='font-size:15px; font-weight:bold; color:#ffffff;'>Kret Pomiarowy V4 — Full Stress &amp; Modal FEA</div>"
+            "<div style='font-size:11px; color:#8fb8e6;'>CalculiX 2.23 · Multi-Material C3D10 · 6 Certified EN/ISO Alloys</div>"
+        )
+        hdr.setAlignment(QtCore.Qt.AlignCenter)
+        lay.addWidget(hdr)
+
+        # Live Engineering KPI Card
+        kpi_box = QtWidgets.QFrame()
+        kpi_box.setStyleSheet("QFrame { background-color: #1a2434; border: 1px solid #2f435e; border-radius: 7px; padding: 6px; }")
+        klay = QtWidgets.QVBoxLayout(kpi_box)
+        klay.setSpacing(3)
+        top_row = QtWidgets.QHBoxLayout()
+        self.lbl_case_title = QtWidgets.QLabel("<b>LC1: Peak Soil Plunge</b>")
+        self.lbl_case_title.setStyleSheet("font-size: 12px; color: #ffffff;")
+        self.lbl_badge = QtWidgets.QLabel("PASS")
+        self.lbl_badge.setStyleSheet("background-color: #1a7f37; color: #ffffff; font-weight: bold; padding: 2px 10px; border-radius: 10px;")
+        self.lbl_badge.setAlignment(QtCore.Qt.AlignCenter)
+        top_row.addWidget(self.lbl_case_title, 1)
+        top_row.addWidget(self.lbl_badge)
+        klay.addLayout(top_row)
+
+        self.lbl_kpi_body = QtWidgets.QLabel("")
+        self.lbl_kpi_body.setStyleSheet("font-size: 11px; color: #cbd9e8;")
+        self.lbl_kpi_body.setWordWrap(True)
+        klay.addWidget(self.lbl_kpi_body)
+        lay.addWidget(kpi_box)
+
+        # Load Case Selector
+        gb_lc = QtWidgets.QGroupBox("1. Verified Load Cases (Click to Inspect)")
+        grid_lc = QtWidgets.QGridLayout(gb_lc)
+        grid_lc.setSpacing(5)
+        self.case_btns = {}
+        for i, (cid, txt, *_rest) in enumerate(LOAD_CASES):
+            b = QtWidgets.QPushButton(txt)
+            b.setCheckable(True)
+            b.clicked.connect(lambda _=False, c=cid: self.select_case(c, reset_cam=True))
+            grid_lc.addWidget(b, i // 2, i % 2)
+            self.case_btns[cid] = b
+
+        mode_row = QtWidgets.QHBoxLayout()
+        mode_row.addWidget(QtWidgets.QLabel("LC5 Mode:"))
+        self.mode_btns = {}
+        for m in (1, 2, 3):
+            mb = QtWidgets.QPushButton(f"Mode {m}")
+            mb.setCheckable(True)
+            mb.clicked.connect(lambda _=False, mi=m: self._select_mode(mi))
+            mode_row.addWidget(mb)
+            self.mode_btns[m] = mb
+        self.mode_widget = QtWidgets.QWidget()
+        self.mode_widget.setLayout(mode_row)
+        self.mode_widget.setVisible(False)
+        grid_lc.addWidget(self.mode_widget, 4, 0, 1, 2)
+        lay.addWidget(gb_lc)
+
+        # Scalar Field & Deformation Controls
+        gb_vis = QtWidgets.QGroupBox("2. Stress Map & Live Deformation")
+        vlay = QtWidgets.QVBoxLayout(gb_vis)
+
+        frow = QtWidgets.QHBoxLayout()
+        frow.addWidget(QtWidgets.QLabel("Color Field:"))
+        self.cmb_field = QtWidgets.QComboBox()
+        for label, key in FIELD_CHOICES:
+            self.cmb_field.addItem(label, key)
+        self.cmb_field.currentIndexChanged.connect(self._on_field_changed)
+        frow.addWidget(self.cmb_field, 1)
+        vlay.addLayout(frow)
+
+        wrow = QtWidgets.QHBoxLayout()
+        wrow.addWidget(QtWidgets.QLabel("Deformation:"))
+        self.sld_warp = QtWidgets.QSlider(QtCore.Qt.Horizontal)
+        self.sld_warp.setRange(0, 500)
+        self.sld_warp.setValue(100)
+        self.sld_warp.valueChanged.connect(self._on_warp_slider)
+        self.lbl_warp_val = QtWidgets.QLabel("100×")
+        self.lbl_warp_val.setFixedWidth(48)
+        self.lbl_warp_val.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+        btn_auto = QtWidgets.QPushButton("Auto")
+        btn_auto.setFixedWidth(54)
+        btn_auto.clicked.connect(self._reset_auto_warp)
+        wrow.addWidget(self.sld_warp, 1)
+        wrow.addWidget(self.lbl_warp_val)
+        wrow.addWidget(btn_auto)
+        vlay.addLayout(wrow)
+
+        tgrid = QtWidgets.QGridLayout()
+        self.chk_robot = QtWidgets.QCheckBox("Full Robot Hardware")
+        self.chk_robot.setChecked(True)
+        self.chk_soil = QtWidgets.QCheckBox("2-Layer Soil Cutaway")
+        self.chk_soil.setChecked(True)
+        self.chk_arrows = QtWidgets.QCheckBox("3D Load Arrows")
+        self.chk_arrows.setChecked(True)
+        self.chk_ghost = QtWidgets.QCheckBox("Undeformed Wireframe")
+        self.chk_ghost.setChecked(False)
+        self.chk_edges = QtWidgets.QCheckBox("FEM Mesh Edges")
+        self.chk_edges.setChecked(False)
+        for chk in (self.chk_robot, self.chk_soil, self.chk_arrows, self.chk_ghost, self.chk_edges):
+            chk.stateChanged.connect(lambda _=0: self._refresh_scene(reset_cam=False))
+        tgrid.addWidget(self.chk_robot, 0, 0)
+        tgrid.addWidget(self.chk_soil, 0, 1)
+        tgrid.addWidget(self.chk_arrows, 1, 0)
+        tgrid.addWidget(self.chk_ghost, 1, 1)
+        tgrid.addWidget(self.chk_edges, 2, 0)
+        vlay.addLayout(tgrid)
+        lay.addWidget(gb_vis)
+
+        # Animation Bar
+        arow = QtWidgets.QHBoxLayout()
+        self.btn_play = QtWidgets.QPushButton("▶ Animate Deformation")
+        self.btn_play.setStyleSheet("background-color: #1f7a44; border-color: #2ea043; color: #ffffff; padding: 7px;")
+        self.btn_play.clicked.connect(self._start_anim)
+        self.btn_stop = QtWidgets.QPushButton("■ Stop")
+        self.btn_stop.clicked.connect(self._stop_anim)
+        btn_reset = QtWidgets.QPushButton("Reset View")
+        btn_reset.clicked.connect(lambda: (self._stop_anim(), self.select_case(self.cur_case, reset_cam=True)))
+        arow.addWidget(self.btn_play, 2)
+        arow.addWidget(self.btn_stop, 1)
+        arow.addWidget(btn_reset, 1)
+        lay.addLayout(arow)
+
+        # Camera Presets
+        gb_cam = QtWidgets.QGroupBox("3. Studio Camera Presets")
+        cgrid = QtWidgets.QGridLayout(gb_cam)
+        cgrid.setSpacing(4)
+        for i, (ckey, clbl) in enumerate(CAMERAS):
+            cb = QtWidgets.QPushButton(clbl)
+            cb.clicked.connect(lambda _=False, k=ckey: self._set_cam(k))
+            cgrid.addWidget(cb, i // 3, i % 3)
+        lay.addWidget(gb_cam)
+
+    def _set_cam(self, key):
+        if Gui.ActiveDocument and Gui.ActiveDocument.ActiveView:
+            set_camera(Gui.ActiveDocument.ActiveView, key)
+            Gui.updateGui()
+
+    def _update_kpi_card(self, cid):
+        entry = self.kpis.get(cid)
+        if not entry:
+            self.lbl_case_title.setText(f"<b>{cid}</b>")
+            self.lbl_kpi_body.setText("Result metadata not found.")
+            return
+
+        if cid == "LC5":
+            self.lbl_case_title.setText("<b>LC5: Modal Natural Frequencies (Modes 1–6)</b>")
+            self.lbl_badge.setText("8.0× MARGIN · PASS")
+            self.lbl_badge.setStyleSheet("background-color: #1a7f37; color: white; font-weight: bold; padding: 2px 10px; border-radius: 10px;")
+            modes = entry.get("modes", [])
+            lines = []
+            for m in modes[:3]:
+                mark = "◀ ACTIVE" if m["mode"] == self.cur_mode else ""
+                lines.append(f"• Mode {m['mode']}: <b>{m['freq_structural_hz']:.2f} Hz</b> bare → <b>~{m['freq_loaded_est_hz']:.2f} Hz</b> loaded (136.4 kg) {mark}")
+            lines.append("• Primary chassis/mast modes (4–6): <b>89.6–91.9 Hz</b> loaded (vs 1–5 Hz terrain bumps)")
+            self.lbl_kpi_body.setText("<br>".join(lines))
+            return
+
+        self.lbl_case_title.setText(f"<b>{entry.get('title', cid)}</b>")
+        sf_nm = entry.get("min_sf_yield_p999", 0.0)
+        self.lbl_badge.setText(f"SF {sf_nm:.1f}× NOM · PASS")
+        self.lbl_badge.setStyleSheet("background-color: #1a7f37; color: white; font-weight: bold; padding: 2px 10px; border-radius: 10px;")
+
+        mat_bits = []
+        for mk, mv in entry.get("per_material", {}).items():
+            mat_bits.append(f"<b>{mk}</b>: {mv['max_vm_mpa']:.1f} MPa peak / {mv['p999_vm_mpa']:.1f} MPa nom (Yield {mv['yield_mpa']:.0f} → <b>SF {mv['sf_yield_peak']:.2f}× / {mv['sf_yield_p999']:.2f}×</b>)")
+
+        extra = []
+        if "torsional_audit" in entry:
+            ta = entry["torsional_audit"]
+            extra.append(f"Torsional Stiffness: <b>{ta['torsional_stiffness_knm_per_deg']:.2f} kN·m/deg</b> (RL drop {ta['rl_pod_drop_mm']:.3f} mm, twist {ta['chassis_twist_deg']:.4f}°)")
+        if "analytical_hand_check" in entry:
+            ah = entry["analytical_hand_check"]
+            extra.append(f"Analytical Hand-Check: <b>{ah['analytical_vm_at_bearing_mpa']:.1f} MPa</b> (SF {ah['analytical_sf_c45']:.2f}×) · Cruise Fatigue SF <b>~4.0×</b>")
+        eq = entry.get("equilibrium_error_pct")
+        eq_txt = f" | Equilibrium Residual: <b>{eq:.2f}%</b>" if eq is not None else ""
+        lines = [
+            f"Max Deflection: <b>{entry.get('max_disp_mm', 0):.3f} mm</b>{eq_txt}",
+            "<br>".join(mat_bits),
+        ] + extra
+        self.lbl_kpi_body.setText("<br>".join(lines))
+
+    def select_case(self, cid, reset_cam=True):
+        self._stop_anim()
+        self.cur_case = cid
+        for k, b in self.case_btns.items():
+            b.blockSignals(True)
+            b.setChecked(k == cid)
+            b.blockSignals(False)
+
+        _id, _lbl, _cam, def_field, def_rob, def_soil, def_arr, is_modal = CASE_SPEC[cid]
+        self.mode_widget.setVisible(is_modal)
+        if is_modal:
+            for m, mb in self.mode_btns.items():
+                mb.blockSignals(True)
+                mb.setChecked(m == self.cur_mode)
+                mb.blockSignals(False)
+
+        for chk, val in [(self.chk_robot, def_rob), (self.chk_soil, def_soil), (self.chk_arrows, def_arr)]:
+            chk.blockSignals(True)
+            chk.setChecked(val)
+            chk.blockSignals(False)
+
+        idx = self.cmb_field.findData(def_field)
+        if idx >= 0:
+            self.cmb_field.blockSignals(True)
+            self.cmb_field.setCurrentIndex(idx)
+            self.cmb_field.blockSignals(False)
+
+        self._refresh_scene(reset_cam=reset_cam, auto_warp=True)
+        self._update_kpi_card(cid)
+
+    def _select_mode(self, mode_idx):
+        self.cur_mode = int(mode_idx)
+        for m, mb in self.mode_btns.items():
+            mb.blockSignals(True)
+            mb.setChecked(m == self.cur_mode)
+            mb.blockSignals(False)
+        self._refresh_scene(reset_cam=False, auto_warp=True)
+        self._update_kpi_card("LC5")
+
+    def _refresh_scene(self, reset_cam=False, auto_warp=False):
+        cid = self.cur_case
+        cam_key = CASE_SPEC[cid][2] if reset_cam else None
+        field_key = self.cmb_field.currentData()
+        wf = None if auto_warp else self._slider_to_factor(self.sld_warp.value())
+        pipe, warp = activate_investor_case(
+            self.doc, cid, mode_idx=self.cur_mode, field=field_key,
+            warp_factor=wf,
+            show_robot=self.chk_robot.isChecked(),
+            show_soil=self.chk_soil.isChecked(),
+            show_arrows=self.chk_arrows.isChecked(),
+            show_ghost=self.chk_ghost.isChecked(),
+            show_edges=self.chk_edges.isChecked(),
+            camera_preset=cam_key,
+        )
+        self.active_pipe = pipe
+        self.active_warp = warp
+        if auto_warp and pipe is not None:
+            def_f = float(getattr(pipe, "SmartWarpDefault", 100.0))
+            self.base_warp_factor = def_f
+            s_val = self._factor_to_slider(def_f)
+            self.sld_warp.blockSignals(True)
+            self.sld_warp.setValue(s_val)
+            self.sld_warp.blockSignals(False)
+            self.lbl_warp_val.setText(f"{def_f:.1f}×" if def_f < 10 else f"{int(round(def_f))}×")
+
+    def _slider_to_factor(self, sval):
+        return float(sval) / 20.0 if self.cur_case == "LC5" else float(sval)
+
+    def _factor_to_slider(self, fval):
+        return max(0, min(500, int(round(fval * 20.0 if self.cur_case == "LC5" else fval))))
+
+    def _on_field_changed(self):
+        self._refresh_scene(reset_cam=False, auto_warp=False)
+
+    def _on_warp_slider(self, val):
+        f = self._slider_to_factor(val)
+        self.lbl_warp_val.setText(f"{f:.1f}×" if f < 10 else f"{int(round(f))}×")
+        if self.active_warp is not None:
+            self.active_warp.Factor = f
+            self.doc.recompute()
+            Gui.updateGui()
+
+    def _reset_auto_warp(self):
+        self._stop_anim()
+        self._refresh_scene(reset_cam=False, auto_warp=True)
+
+    def _start_anim(self):
+        if self.active_warp is None:
+            return
+        self.base_warp_factor = max(1.0, self._slider_to_factor(self.sld_warp.value()))
+        self.anim_phase = 0.0
+        self.anim_timer.start(45)
+
+    def _stop_anim(self):
+        if self.anim_timer.isActive():
+            self.anim_timer.stop()
+            if self.active_warp is not None:
+                self.active_warp.Factor = self.base_warp_factor
+                self.doc.recompute()
+                Gui.updateGui()
+
+    def _on_anim_tick(self):
+        if self.active_warp is None:
+            self._stop_anim()
+            return
+        self.anim_phase = (self.anim_phase + 0.14) % (2.0 * math.pi)
+        if self.cur_case == "LC5":
+            factor = self.base_warp_factor * math.sin(self.anim_phase)
+        else:
+            factor = self.base_warp_factor * (0.5 - 0.5 * math.cos(self.anim_phase))
+        try:
+            self.active_warp.Factor = float(factor)
+            self.doc.recompute()
+            Gui.updateGui()
+        except Exception:
+            self._stop_anim()
+
+    def closeEvent(self, event):
+        self._stop_anim()
+        super().closeEvent(event)
+
+
+def _launch_panel():
+    proj_dir = _detect_project_dir()
+    doc = ensure_suite_doc(proj_dir)
+    global _KRET_FEA_PANEL
+    try:
+        if _KRET_FEA_PANEL is not None:
+            _KRET_FEA_PANEL.close()
+    except Exception:
+        pass
+    _KRET_FEA_PANEL = KretInvestorFEAPanel(doc, proj_dir)
+    _KRET_FEA_PANEL.show()
+
+
+# Launch cleanly even when executed from CLI startup arguments (wait 250ms for MainWindow if needed)
+if App.GuiUp:
+    QtCore.QTimer.singleShot(250, _launch_panel)

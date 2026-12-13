@@ -21,9 +21,23 @@ import os
 import math
 import FreeCAD as App
 import FreeCADGui as Gui
-from PySide import QtCore, QtGui
+try:
+    from PySide import QtCore, QtGui
+    try:
+        from PySide import QtWidgets
+    except Exception:
+        QtWidgets = QtGui
+except Exception:
+    try:
+        from PySide6 import QtCore, QtGui, QtWidgets
+    except Exception:
+        from PySide2 import QtCore, QtGui, QtWidgets
 
-ASM_PATH = "/home/lemon/freecadprojects/Kret_pomiarowy/Kret_Pomiarowy_V4_WorkingAssembly.FCStd"
+try:
+    _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    _SCRIPT_DIR = os.getcwd()
+ASM_PATH = os.path.join(_SCRIPT_DIR, "Kret_Pomiarowy_V4_WorkingAssembly.FCStd")
 
 # Exact pivot coordinates matching cad_v4/params.py
 Y_FRONT = 340.0
@@ -161,7 +175,7 @@ class KretShowoffController:
         Gui.updateGui()
 
 
-class KretShowoffPanel(QtGui.QDialog):
+class KretShowoffPanel(QtWidgets.QDialog):
     def __init__(self, doc, parent=None):
         super().__init__(parent or Gui.getMainWindow())
         self.setWindowTitle("Kret Pomiarowy V4 — Working Assembly Show-Off")
@@ -173,13 +187,13 @@ class KretShowoffPanel(QtGui.QDialog):
         self._build_ui()
 
     def _add_slider(self, layout, label_txt, vmin, vmax, vinit, unit):
-        row = QtGui.QHBoxLayout()
-        lbl = QtGui.QLabel(label_txt)
+        row = QtWidgets.QHBoxLayout()
+        lbl = QtWidgets.QLabel(label_txt)
         lbl.setFixedWidth(155)
-        sld = QtGui.QSlider(QtCore.Qt.Horizontal)
+        sld = QtWidgets.QSlider(QtCore.Qt.Horizontal)
         sld.setRange(int(vmin), int(vmax))
         sld.setValue(int(vinit))
-        val = QtGui.QLabel(f"{vinit} {unit}")
+        val = QtWidgets.QLabel(f"{vinit} {unit}")
         val.setFixedWidth(72)
         val.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
         sld.valueChanged.connect(lambda v, vl=val, u=unit: (vl.setText(f"{v} {u}"), self._apply_sliders()))
@@ -190,13 +204,13 @@ class KretShowoffPanel(QtGui.QDialog):
         return sld
 
     def _build_ui(self):
-        lay = QtGui.QVBoxLayout(self)
+        lay = QtWidgets.QVBoxLayout(self)
 
-        title = QtGui.QLabel("<b>Kret Pomiarowy V4 — Interactive Kinematics</b>")
+        title = QtWidgets.QLabel("<b>Kret Pomiarowy V4 — Interactive Kinematics</b>")
         title.setAlignment(QtCore.Qt.AlignCenter)
         lay.addWidget(title)
 
-        self.stage_lbl = QtGui.QLabel("Status: Ready (Travel Pose)")
+        self.stage_lbl = QtWidgets.QLabel("Status: Ready (Travel Pose)")
         self.stage_lbl.setStyleSheet("color: #1a5276; font-weight: bold; padding: 4px;")
         self.stage_lbl.setAlignment(QtCore.Qt.AlignCenter)
         lay.addWidget(self.stage_lbl)
@@ -209,7 +223,7 @@ class KretShowoffPanel(QtGui.QDialog):
         self.s_flap = self._add_slider(lay, "Dump Flap Servo:", 0, 85, 0, "deg")
 
         # Pose preset buttons
-        grid = QtGui.QGridLayout()
+        grid = QtWidgets.QGridLayout()
         poses = [
             ("1. Travel / Ready", (0, 0, 0, 0, 0), "Pose 1: Travel / Ready (250mm cup clearance)"),
             ("2. Plunge 20cm Soil", (0, -600, 0, -95, 0), "Pose 2: Full 600mm Z-Stroke -> Tip at Z = -200mm!"),
@@ -218,23 +232,23 @@ class KretShowoffPanel(QtGui.QDialog):
             ("5. Dump Soil Sample", (0, 0, 0, -95, 85), "Pose 5: Dump Flap Open 85° (Clear of Probe)"),
         ]
         for i, (txt, vals, desc) in enumerate(poses):
-            btn = QtGui.QPushButton(txt)
+            btn = QtWidgets.QPushButton(txt)
             btn.clicked.connect(lambda _=False, v=vals, d=desc: self._set_sliders(*v, desc=d))
             grid.addWidget(btn, i // 2, i % 2)
 
-        btn_soil = QtGui.QPushButton("Toggle Soil Plane (Z=0)")
+        btn_soil = QtWidgets.QPushButton("Toggle Soil Plane (Z=0)")
         btn_soil.clicked.connect(self._toggle_soil)
         grid.addWidget(btn_soil, 2, 1)
         lay.addLayout(grid)
 
         # Animation controls
-        anim_row = QtGui.QHBoxLayout()
-        self.btn_play = QtGui.QPushButton("▶ Play Full Sampling Cycle")
+        anim_row = QtWidgets.QHBoxLayout()
+        self.btn_play = QtWidgets.QPushButton("▶ Play Full Sampling Cycle")
         self.btn_play.setStyleSheet("background-color: #1e8449; color: white; font-weight: bold; padding: 6px;")
         self.btn_play.clicked.connect(self._start_anim)
-        self.btn_stop = QtGui.QPushButton("■ Stop")
+        self.btn_stop = QtWidgets.QPushButton("■ Stop")
         self.btn_stop.clicked.connect(self._stop_anim)
-        self.btn_reset = QtGui.QPushButton("Reset")
+        self.btn_reset = QtWidgets.QPushButton("Reset")
         self.btn_reset.clicked.connect(lambda: (self._stop_anim(), self._set_sliders(0, 0, 0, 0, 0, "Reset to Travel Pose")))
         anim_row.addWidget(self.btn_play)
         anim_row.addWidget(self.btn_stop)

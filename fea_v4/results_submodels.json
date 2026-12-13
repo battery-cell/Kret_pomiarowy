@@ -1,0 +1,369 @@
+{
+  "LC6": {
+    "max_vm_mpa": 44.76,
+    "p999_vm_mpa": 27.11,
+    "p995_vm_mpa": 23.3,
+    "max_vm_xyz_mm": [
+      -30.0,
+      5.0,
+      190.1
+    ],
+    "max_disp_mm": 1.422,
+    "max_disp_vec_mm": [
+      -0.005,
+      -1.419,
+      -0.084
+    ],
+    "max_disp_xyz_mm": [
+      0.0,
+      44.0,
+      -200.0
+    ],
+    "min_sf_yield_peak": 4.8,
+    "min_sf_yield_p999": 6.4,
+    "hotspots": [
+      {
+        "vm_mpa": 44.76,
+        "xyz_mm": [
+          -30.0,
+          5.0,
+          190.1
+        ],
+        "disp_mm": 0.296
+      },
+      {
+        "vm_mpa": 44.31,
+        "xyz_mm": [
+          30.0,
+          5.0,
+          190.1
+        ],
+        "disp_mm": 0.294
+      },
+      {
+        "vm_mpa": 33.87,
+        "xyz_mm": [
+          -30.0,
+          45.0,
+          190.1
+        ],
+        "disp_mm": 0.304
+      },
+      {
+        "vm_mpa": 33.6,
+        "xyz_mm": [
+          30.0,
+          45.0,
+          190.1
+        ],
+        "disp_mm": 0.302
+      },
+      {
+        "vm_mpa": 27.08,
+        "xyz_mm": [
+          42.5,
+          -46.6,
+          464.6
+        ],
+        "disp_mm": 0.009
+      }
+    ],
+    "per_material": {
+      "Al7075_T6": {
+        "material_name": "EN AW-7075-T6 Aerospace Aluminum",
+        "yield_mpa": 503.0,
+        "uts_mpa": 572.0,
+        "element_count": 26043,
+        "node_count": 51709,
+        "max_vm_mpa": 27.08,
+        "p999_vm_mpa": 20.09,
+        "p995_vm_mpa": 18.33,
+        "p990_vm_mpa": 16.56,
+        "sf_yield_peak": 18.58,
+        "sf_yield_p999": 25.04,
+        "sf_yield_p995": 27.44,
+        "sf_uts_peak": 21.12,
+        "max_vm_xyz_mm": [
+          42.5,
+          -46.6,
+          464.6
+        ]
+      },
+      "AISI304": {
+        "material_name": "AISI 304 (1.4301) Stainless Steel",
+        "yield_mpa": 215.0,
+        "uts_mpa": 505.0,
+        "element_count": 6583,
+        "node_count": 13467,
+        "max_vm_mpa": 44.76,
+        "p999_vm_mpa": 33.6,
+        "p995_vm_mpa": 27.11,
+        "p990_vm_mpa": 24.86,
+        "sf_yield_peak": 4.8,
+        "sf_yield_p999": 6.4,
+        "sf_yield_p995": 7.93,
+        "sf_uts_peak": 11.28,
+        "max_vm_xyz_mm": [
+          -30.0,
+          5.0,
+          190.1
+        ]
+      },
+      "Hardox450": {
+        "material_name": "Hardox 450 Wear-Resistant Steel",
+        "yield_mpa": 1200.0,
+        "uts_mpa": 1400.0,
+        "element_count": 1374,
+        "node_count": 2880,
+        "max_vm_mpa": 10.07,
+        "p999_vm_mpa": 9.83,
+        "p995_vm_mpa": 8.9,
+        "p990_vm_mpa": 8.45,
+        "sf_yield_peak": 119.18,
+        "sf_yield_p999": 122.09,
+        "sf_yield_p995": 134.77,
+        "sf_uts_peak": 139.04,
+        "max_vm_xyz_mm": [
+          -18.3,
+          7.0,
+          -150.3
+        ]
+      }
+    },
+    "title": "LC6: Z-Axis Probe Carriage & 60x40x2 Probe at -20 cm Plunge (1500 N Axial + 300 N Rock Hit)",
+    "analysis_name": "LC6_ZProbe_HighRes",
+    "mesh_stats": {
+      "nodes": 66432,
+      "volumes": 34000,
+      "faces": 21236,
+      "edges": 3798,
+      "mesh_time_s": 1.93,
+      "lc_max_mm": 10.0,
+      "lc_min_mm": 2.5,
+      "order": "2nd"
+    },
+    "timing": {
+      "total_s": 33.77,
+      "write_inp_s": 25.92,
+      "ccx_solve_s": 4.56
+    },
+    "reactions": {
+      "Rx_N": 0.0,
+      "Ry_N": 300.0,
+      "Rz_N": -1460.43,
+      "R_mag_N": 1490.92
+    },
+    "applied_net_force_N": [
+      0.0,
+      -300.0,
+      1460.24
+    ],
+    "equilibrium_error_pct": 0.013,
+    "convergence": {
+      "coarse_nodes": 31029,
+      "coarse_max_disp_mm": 1.401,
+      "coarse_p999_vm_mpa": 26.53,
+      "fine_nodes": 66432,
+      "fine_max_disp_mm": 1.422,
+      "fine_p999_vm_mpa": 27.11,
+      "disp_delta_pct": 1.48,
+      "p999_stress_delta_pct": 2.14
+    }
+  },
+  "LC7": {
+    "max_vm_mpa": 260.38,
+    "p999_vm_mpa": 166.96,
+    "p995_vm_mpa": 127.46,
+    "max_vm_xyz_mm": [
+      353.1,
+      335.6,
+      168.3
+    ],
+    "max_disp_mm": 0.499,
+    "max_disp_vec_mm": [
+      0.009,
+      0.011,
+      0.499
+    ],
+    "max_disp_xyz_mm": [
+      444.0,
+      414.9,
+      177.3
+    ],
+    "min_sf_yield_peak": 1.65,
+    "min_sf_yield_p999": 2.2,
+    "hotspots": [
+      {
+        "vm_mpa": 260.38,
+        "xyz_mm": [
+          353.1,
+          335.6,
+          168.3
+        ],
+        "disp_mm": 0.03
+      },
+      {
+        "vm_mpa": 145.07,
+        "xyz_mm": [
+          357.7,
+          343.7,
+          191.9
+        ],
+        "disp_mm": 0.032
+      },
+      {
+        "vm_mpa": 123.1,
+        "xyz_mm": [
+          377.8,
+          340.5,
+          167.7
+        ],
+        "disp_mm": 0.047
+      },
+      {
+        "vm_mpa": 118.94,
+        "xyz_mm": [
+          384.4,
+          340.0,
+          192.5
+        ],
+        "disp_mm": 0.055
+      },
+      {
+        "vm_mpa": 115.78,
+        "xyz_mm": [
+          409.3,
+          344.4,
+          191.7
+        ],
+        "disp_mm": 0.115
+      }
+    ],
+    "per_material": {
+      "C45_Steel": {
+        "material_name": "C45 (1.0503) Medium-Carbon Shaft Steel (Normalized/Q&T)",
+        "yield_mpa": 430.0,
+        "uts_mpa": 650.0,
+        "element_count": 7530,
+        "node_count": 14886,
+        "max_vm_mpa": 260.38,
+        "p999_vm_mpa": 195.35,
+        "p995_vm_mpa": 143.62,
+        "p990_vm_mpa": 129.21,
+        "sf_yield_peak": 1.65,
+        "sf_yield_p999": 2.2,
+        "sf_yield_p995": 2.99,
+        "sf_uts_peak": 2.5,
+        "max_vm_xyz_mm": [
+          353.1,
+          335.6,
+          168.3
+        ]
+      },
+      "S355J2H": {
+        "material_name": "S355J2H Structural Steel (EN 10210)",
+        "yield_mpa": 355.0,
+        "uts_mpa": 510.0,
+        "element_count": 10070,
+        "node_count": 18687,
+        "max_vm_mpa": 75.11,
+        "p999_vm_mpa": 25.53,
+        "p995_vm_mpa": 15.51,
+        "p990_vm_mpa": 11.34,
+        "sf_yield_peak": 4.73,
+        "sf_yield_p999": 13.91,
+        "sf_yield_p995": 22.89,
+        "sf_uts_peak": 6.79,
+        "max_vm_xyz_mm": [
+          411.0,
+          340.0,
+          192.5
+        ]
+      }
+    },
+    "title": "LC7: C45 \u00d825 Drive Axle + SM12 + S355 Adapter (3.0G 1400 N + 80.5 Nm Camber + 95 Nm Stall)",
+    "analysis_name": "LC7_DriveAxle_HighRes",
+    "mesh_stats": {
+      "nodes": 31386,
+      "volumes": 17600,
+      "faces": 8028,
+      "edges": 1209,
+      "mesh_time_s": 0.71,
+      "lc_max_mm": 5.5,
+      "lc_min_mm": 1.5,
+      "order": "2nd"
+    },
+    "timing": {
+      "total_s": 18.67,
+      "write_inp_s": 13.89,
+      "ccx_solve_s": 3.31
+    },
+    "reactions": {
+      "Rx_N": -323.98,
+      "Ry_N": 10.49,
+      "Rz_N": -1331.47,
+      "R_mag_N": 1370.36
+    },
+    "camber_lever_mm": 74.69,
+    "actual_cload_N": [
+      323.98,
+      -10.49,
+      1331.47
+    ],
+    "per_load_cload_N": {
+      "Wheel_Vert_3G_1400N_HighRes": [
+        0.0,
+        0.0,
+        1331.47
+      ],
+      "Wheel_Lat_Slope_350N_HighRes": [
+        332.87,
+        0.0,
+        0.0
+      ],
+      "Wheel_CamberMoment_Top_HighRes": [
+        -1029.5,
+        0.0,
+        0.0
+      ],
+      "Wheel_CamberMoment_Bot_HighRes": [
+        1020.61,
+        0.0,
+        0.0
+      ],
+      "Wheel_StallTorque_Top_HighRes": [
+        0.0,
+        -1214.94,
+        0.0
+      ],
+      "Wheel_StallTorque_Bot_HighRes": [
+        0.0,
+        1204.45,
+        0.0
+      ]
+    },
+    "applied_net_force_N": [
+      323.98,
+      -10.49,
+      1331.47
+    ],
+    "equilibrium_error_pct": 0.0,
+    "analytical_hand_check": {
+      "bending_moment_at_outer_bearing_nm": 208.9,
+      "bending_stress_mpa": 136.2,
+      "torsional_shear_mpa": 31.0,
+      "analytical_vm_at_bearing_mpa": 146.4,
+      "analytical_sf_c45": 2.94
+    },
+    "convergence": {
+      "coarse_nodes": 10619,
+      "coarse_max_disp_mm": 0.511,
+      "coarse_p999_vm_mpa": 168.14,
+      "fine_nodes": 31386,
+      "fine_max_disp_mm": 0.499,
+      "fine_p999_vm_mpa": 166.96,
+      "disp_delta_pct": 2.4,
+      "p999_stress_delta_pct": 0.71
+    }
+  }
+}

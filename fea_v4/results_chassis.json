@@ -1,0 +1,1071 @@
+{
+  "model_info": {
+    "nodes": 110604,
+    "volumes_c3d10": 53533,
+    "s355_mass_kg": 81.52,
+    "al5754_mass_kg": 3.34,
+    "modeled_structural_mass_kg": 84.86,
+    "lumped_payloads_kg": 51.58,
+    "total_sprung_mass_kg": 136.44,
+    "total_rover_mass_kg": 171.19
+  },
+  "LC1": {
+    "max_vm_mpa": 24.33,
+    "p999_vm_mpa": 13.68,
+    "p995_vm_mpa": 9.24,
+    "max_vm_xyz_mm": [
+      113.9,
+      -96.9,
+      940.0
+    ],
+    "max_disp_mm": 0.141,
+    "max_disp_vec_mm": [
+      0.0,
+      -0.132,
+      0.05
+    ],
+    "max_disp_xyz_mm": [
+      42.0,
+      -22.0,
+      1420.0
+    ],
+    "min_sf_yield_peak": 11.35,
+    "min_sf_yield_p999": 25.92,
+    "hotspots": [
+      {
+        "vm_mpa": 24.33,
+        "xyz_mm": [
+          113.9,
+          -96.9,
+          940.0
+        ],
+        "disp_mm": 0.022
+      },
+      {
+        "vm_mpa": 20.88,
+        "xyz_mm": [
+          -113.9,
+          -96.9,
+          940.0
+        ],
+        "disp_mm": 0.022
+      },
+      {
+        "vm_mpa": 15.4,
+        "xyz_mm": [
+          -92.0,
+          -135.0,
+          711.3
+        ],
+        "disp_mm": 0.05
+      },
+      {
+        "vm_mpa": 15.39,
+        "xyz_mm": [
+          92.0,
+          -135.0,
+          711.3
+        ],
+        "disp_mm": 0.05
+      },
+      {
+        "vm_mpa": 13.45,
+        "xyz_mm": [
+          -52.0,
+          -115.0,
+          460.0
+        ],
+        "disp_mm": 0.016
+      }
+    ],
+    "per_material": {
+      "S355J2H": {
+        "material_name": "S355J2H Structural Steel (EN 10210)",
+        "yield_mpa": 355.0,
+        "uts_mpa": 510.0,
+        "element_count": 49961,
+        "node_count": 104639,
+        "max_vm_mpa": 24.33,
+        "p999_vm_mpa": 13.7,
+        "p995_vm_mpa": 9.38,
+        "p990_vm_mpa": 7.47,
+        "sf_yield_peak": 14.59,
+        "sf_yield_p999": 25.92,
+        "sf_yield_p995": 37.83,
+        "sf_uts_peak": 20.96,
+        "max_vm_xyz_mm": [
+          113.9,
+          -96.9,
+          940.0
+        ]
+      },
+      "Al5754": {
+        "material_name": "EN AW-5754-H22 Aluminum Alloy",
+        "yield_mpa": 130.0,
+        "uts_mpa": 220.0,
+        "element_count": 3572,
+        "node_count": 8244,
+        "max_vm_mpa": 11.46,
+        "p999_vm_mpa": 4.41,
+        "p995_vm_mpa": 2.45,
+        "p990_vm_mpa": 2.06,
+        "sf_yield_peak": 11.35,
+        "sf_yield_p999": 29.49,
+        "sf_yield_p995": 53.08,
+        "sf_uts_peak": 19.2,
+        "max_vm_xyz_mm": [
+          -142.0,
+          -314.8,
+          395.0
+        ]
+      }
+    },
+    "title": "LC1: Peak Soil Sampling Plunge (1500 N Thrust + 300 N Rock Snag + 1G)",
+    "analysis_name": "LC1_SoilPlunge_1500N_RockHit",
+    "timing": {
+      "total_s": 27.82,
+      "write_inp_s": 15.12,
+      "ccx_solve_s": 7.18
+    },
+    "mesh_nodes": 110604,
+    "mesh_volumes": 53533,
+    "actual_cload_N": [
+      0.0,
+      -300.0,
+      1016.79
+    ],
+    "per_load_cload_N": {
+      "LC1_Fz_Battery_REPT54Ah_BMS": [
+        0.0,
+        0.0,
+        -97.35
+      ],
+      "LC1_Fz_PowerBox_NEKU_IP65_Victron": [
+        0.0,
+        0.0,
+        -76.27
+      ],
+      "LC1_Fz_IoT_Kradex_AirShield": [
+        0.0,
+        0.0,
+        -12.04
+      ],
+      "LC1_Fz_Motors_4x_Magma1016WZ": [
+        0.0,
+        0.0,
+        -127.49
+      ],
+      "LC1_Fz_NEMA23_TopMotor": [
+        0.0,
+        0.0,
+        -12.03
+      ],
+      "LC1_Fz_ZMast_Rails_Screw_Probe": [
+        0.0,
+        0.0,
+        -142.61
+      ],
+      "LC1_Fz_Cup_XShuttle_7in1": [
+        0.0,
+        0.0,
+        -15.43
+      ],
+      "LC1_BK12_PlungeThrust_1500N": [
+        0.0,
+        0.0,
+        1500.0
+      ],
+      "LC1_UpperCarriage_PullY_2055N": [
+        0.0,
+        2055.0,
+        0.0
+      ],
+      "LC1_LowerCarriage_PushY_2355N": [
+        0.0,
+        -2355.0,
+        0.0
+      ]
+    },
+    "applied_net_force_N": [
+      0.0,
+      -300.0,
+      184.6
+    ],
+    "reactions": {
+      "Rx_N": -0.0,
+      "Ry_N": 300.0,
+      "Rz_N": -172.27,
+      "R_mag_N": 345.94
+    },
+    "equilibrium_error_pct": 3.5,
+    "convergence": {
+      "coarse_nodes": 110604,
+      "coarse_max_disp_mm": 0.141,
+      "coarse_p999_vm_mpa": 13.68,
+      "fine_nodes": 168859,
+      "fine_max_disp_mm": 0.146,
+      "fine_p999_vm_mpa": 14.02,
+      "disp_delta_pct": 3.42,
+      "p999_stress_delta_pct": 2.43
+    }
+  },
+  "LC2": {
+    "max_vm_mpa": 16.55,
+    "p999_vm_mpa": 7.97,
+    "p995_vm_mpa": 5.39,
+    "max_vm_xyz_mm": [
+      278.0,
+      -344.7,
+      272.3
+    ],
+    "max_disp_mm": 0.124,
+    "max_disp_vec_mm": [
+      0.12,
+      0.017,
+      -0.026
+    ],
+    "max_disp_xyz_mm": [
+      -117.1,
+      -205.0,
+      179.7
+    ],
+    "min_sf_yield_peak": 19.73,
+    "min_sf_yield_p999": 33.19,
+    "hotspots": [
+      {
+        "vm_mpa": 16.55,
+        "xyz_mm": [
+          278.0,
+          -344.7,
+          272.3
+        ],
+        "disp_mm": 0.007
+      },
+      {
+        "vm_mpa": 13.33,
+        "xyz_mm": [
+          286.0,
+          -300.3,
+          218.7
+        ],
+        "disp_mm": 0.0
+      },
+      {
+        "vm_mpa": 11.96,
+        "xyz_mm": [
+          -278.0,
+          -349.0,
+          270.5
+        ],
+        "disp_mm": 0.003
+      },
+      {
+        "vm_mpa": 10.82,
+        "xyz_mm": [
+          286.0,
+          309.7,
+          218.7
+        ],
+        "disp_mm": 0.0
+      },
+      {
+        "vm_mpa": 10.26,
+        "xyz_mm": [
+          -184.0,
+          -296.8,
+          372.2
+        ],
+        "disp_mm": 0.011
+      }
+    ],
+    "per_material": {
+      "S355J2H": {
+        "material_name": "S355J2H Structural Steel (EN 10210)",
+        "yield_mpa": 355.0,
+        "uts_mpa": 510.0,
+        "element_count": 49961,
+        "node_count": 104639,
+        "max_vm_mpa": 16.55,
+        "p999_vm_mpa": 8.06,
+        "p995_vm_mpa": 5.46,
+        "p990_vm_mpa": 4.52,
+        "sf_yield_peak": 21.45,
+        "sf_yield_p999": 44.04,
+        "sf_yield_p995": 65.01,
+        "sf_uts_peak": 30.81,
+        "max_vm_xyz_mm": [
+          278.0,
+          -344.7,
+          272.3
+        ]
+      },
+      "Al5754": {
+        "material_name": "EN AW-5754-H22 Aluminum Alloy",
+        "yield_mpa": 130.0,
+        "uts_mpa": 220.0,
+        "element_count": 3572,
+        "node_count": 8244,
+        "max_vm_mpa": 6.59,
+        "p999_vm_mpa": 3.92,
+        "p995_vm_mpa": 3.02,
+        "p990_vm_mpa": 2.67,
+        "sf_yield_peak": 19.73,
+        "sf_yield_p999": 33.19,
+        "sf_yield_p995": 43.01,
+        "sf_uts_peak": 33.39,
+        "max_vm_xyz_mm": [
+          142.0,
+          -145.2,
+          395.0
+        ]
+      }
+    },
+    "title": "LC2: Severe Off-Road Bump (3.0G Vertical Shock + 0.5G Side-Slope)",
+    "analysis_name": "LC2_OffRoad_3G_Bump_Slope",
+    "timing": {
+      "total_s": 30.69,
+      "write_inp_s": 17.73,
+      "ccx_solve_s": 7.24
+    },
+    "mesh_nodes": 110604,
+    "mesh_volumes": 53533,
+    "actual_cload_N": [
+      241.61,
+      0.0,
+      -1449.63
+    ],
+    "per_load_cload_N": {
+      "LC2_Fz_Battery_REPT54Ah_BMS": [
+        0.0,
+        0.0,
+        -292.04
+      ],
+      "LC2_Fx_Battery_REPT54Ah_BMS": [
+        48.67,
+        0.0,
+        0.0
+      ],
+      "LC2_Fz_PowerBox_NEKU_IP65_Victron": [
+        0.0,
+        0.0,
+        -228.82
+      ],
+      "LC2_Fx_PowerBox_NEKU_IP65_Victron": [
+        38.14,
+        0.0,
+        0.0
+      ],
+      "LC2_Fz_IoT_Kradex_AirShield": [
+        0.0,
+        0.0,
+        -36.13
+      ],
+      "LC2_Fx_IoT_Kradex_AirShield": [
+        6.02,
+        0.0,
+        0.0
+      ],
+      "LC2_Fz_Motors_4x_Magma1016WZ": [
+        0.0,
+        0.0,
+        -382.46
+      ],
+      "LC2_Fx_Motors_4x_Magma1016WZ": [
+        63.74,
+        0.0,
+        0.0
+      ],
+      "LC2_Fz_NEMA23_TopMotor": [
+        0.0,
+        0.0,
+        -36.08
+      ],
+      "LC2_Fx_NEMA23_TopMotor": [
+        6.01,
+        0.0,
+        0.0
+      ],
+      "LC2_Fz_ZMast_Rails_Screw_Probe": [
+        0.0,
+        0.0,
+        -427.82
+      ],
+      "LC2_Fx_ZMast_Rails_Screw_Probe": [
+        71.3,
+        0.0,
+        0.0
+      ],
+      "LC2_Fz_Cup_XShuttle_7in1": [
+        0.0,
+        0.0,
+        -46.28
+      ],
+      "LC2_Fx_Cup_XShuttle_7in1": [
+        7.71,
+        0.0,
+        0.0
+      ]
+    },
+    "applied_net_force_N": [
+      657.71,
+      0.0,
+      -3946.21
+    ],
+    "reactions": {
+      "Rx_N": -663.86,
+      "Ry_N": 0.0,
+      "Rz_N": 3983.18,
+      "R_mag_N": 4038.13
+    },
+    "equilibrium_error_pct": 0.937
+  },
+  "LC3": {
+    "max_vm_mpa": 30.86,
+    "p999_vm_mpa": 9.21,
+    "p995_vm_mpa": 5.91,
+    "max_vm_xyz_mm": [
+      278.0,
+      -349.0,
+      270.5
+    ],
+    "max_disp_mm": 0.174,
+    "max_disp_vec_mm": [
+      -0.144,
+      -0.09,
+      -0.039
+    ],
+    "max_disp_xyz_mm": [
+      -42.0,
+      -22.0,
+      1420.0
+    ],
+    "min_sf_yield_peak": 11.5,
+    "min_sf_yield_p999": 37.81,
+    "hotspots": [
+      {
+        "vm_mpa": 30.86,
+        "xyz_mm": [
+          278.0,
+          -349.0,
+          270.5
+        ],
+        "disp_mm": 0.012
+      },
+      {
+        "vm_mpa": 20.69,
+        "xyz_mm": [
+          286.0,
+          -309.7,
+          218.7
+        ],
+        "disp_mm": 0.0
+      },
+      {
+        "vm_mpa": 13.99,
+        "xyz_mm": [
+          -118.1,
+          -88.4,
+          980.0
+        ],
+        "disp_mm": 0.121
+      },
+      {
+        "vm_mpa": 11.72,
+        "xyz_mm": [
+          109.5,
+          -95.0,
+          940.0
+        ],
+        "disp_mm": 0.066
+      },
+      {
+        "vm_mpa": 9.36,
+        "xyz_mm": [
+          184.0,
+          -343.0,
+          363.5
+        ],
+        "disp_mm": 0.017
+      }
+    ],
+    "per_material": {
+      "S355J2H": {
+        "material_name": "S355J2H Structural Steel (EN 10210)",
+        "yield_mpa": 355.0,
+        "uts_mpa": 510.0,
+        "element_count": 49961,
+        "node_count": 104639,
+        "max_vm_mpa": 30.86,
+        "p999_vm_mpa": 9.39,
+        "p995_vm_mpa": 6.05,
+        "p990_vm_mpa": 4.77,
+        "sf_yield_peak": 11.5,
+        "sf_yield_p999": 37.81,
+        "sf_yield_p995": 58.68,
+        "sf_uts_peak": 16.53,
+        "max_vm_xyz_mm": [
+          278.0,
+          -349.0,
+          270.5
+        ]
+      },
+      "Al5754": {
+        "material_name": "EN AW-5754-H22 Aluminum Alloy",
+        "yield_mpa": 130.0,
+        "uts_mpa": 220.0,
+        "element_count": 3572,
+        "node_count": 8244,
+        "max_vm_mpa": 3.5,
+        "p999_vm_mpa": 2.17,
+        "p995_vm_mpa": 1.73,
+        "p990_vm_mpa": 1.49,
+        "sf_yield_peak": 37.17,
+        "sf_yield_p999": 59.89,
+        "sf_yield_p995": 75.3,
+        "sf_uts_peak": 62.91,
+        "max_vm_xyz_mm": [
+          142.0,
+          -145.2,
+          395.0
+        ]
+      }
+    },
+    "title": "LC3: 3-Wheel Torsional Ditch Crossing (RL Free, 1.5G Dynamic Twist)",
+    "analysis_name": "LC3_3Wheel_TorsionalTwist",
+    "timing": {
+      "total_s": 28.79,
+      "write_inp_s": 15.03,
+      "ccx_solve_s": 7.29
+    },
+    "mesh_nodes": 110604,
+    "mesh_volumes": 53533,
+    "actual_cload_N": [
+      0.0,
+      0.0,
+      -724.82
+    ],
+    "per_load_cload_N": {
+      "LC3_Fz_Battery_REPT54Ah_BMS": [
+        0.0,
+        0.0,
+        -146.02
+      ],
+      "LC3_Fz_PowerBox_NEKU_IP65_Victron": [
+        0.0,
+        0.0,
+        -114.41
+      ],
+      "LC3_Fz_IoT_Kradex_AirShield": [
+        0.0,
+        0.0,
+        -18.06
+      ],
+      "LC3_Fz_Motors_4x_Magma1016WZ": [
+        0.0,
+        0.0,
+        -191.23
+      ],
+      "LC3_Fz_NEMA23_TopMotor": [
+        0.0,
+        0.0,
+        -18.04
+      ],
+      "LC3_Fz_ZMast_Rails_Screw_Probe": [
+        0.0,
+        0.0,
+        -213.91
+      ],
+      "LC3_Fz_Cup_XShuttle_7in1": [
+        0.0,
+        0.0,
+        -23.14
+      ],
+      "LC3_RL_HangingWheel_135N": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "applied_net_force_N": [
+      0.0,
+      0.0,
+      -1973.11
+    ],
+    "reactions": {
+      "Rx_N": -0.0,
+      "Ry_N": -0.0,
+      "Rz_N": 1991.43,
+      "R_mag_N": 1991.43
+    },
+    "equilibrium_error_pct": 0.929,
+    "torsional_audit": {
+      "rl_pod_drop_mm": 0.107,
+      "chassis_twist_deg": 0.0094,
+      "applied_twist_torque_nm": 270.9,
+      "torsional_stiffness_knm_per_deg": 28.67
+    }
+  },
+  "LC4": {
+    "max_vm_mpa": 87.82,
+    "p999_vm_mpa": 53.55,
+    "p995_vm_mpa": 38.25,
+    "max_vm_xyz_mm": [
+      182.0,
+      310.2,
+      380.0
+    ],
+    "max_disp_mm": 1.237,
+    "max_disp_vec_mm": [
+      0.009,
+      -1.046,
+      0.662
+    ],
+    "max_disp_xyz_mm": [
+      -0.0,
+      475.0,
+      179.7
+    ],
+    "min_sf_yield_peak": 4.04,
+    "min_sf_yield_p999": 6.61,
+    "hotspots": [
+      {
+        "vm_mpa": 87.82,
+        "xyz_mm": [
+          182.0,
+          310.2,
+          380.0
+        ],
+        "disp_mm": 0.07
+      },
+      {
+        "vm_mpa": 87.8,
+        "xyz_mm": [
+          -182.0,
+          310.2,
+          380.0
+        ],
+        "disp_mm": 0.066
+      },
+      {
+        "vm_mpa": 80.54,
+        "xyz_mm": [
+          -184.0,
+          416.7,
+          135.2
+        ],
+        "disp_mm": 0.533
+      },
+      {
+        "vm_mpa": 79.63,
+        "xyz_mm": [
+          184.0,
+          416.7,
+          135.2
+        ],
+        "disp_mm": 0.566
+      },
+      {
+        "vm_mpa": 70.61,
+        "xyz_mm": [
+          -180.0,
+          374.8,
+          400.0
+        ],
+        "disp_mm": 0.045
+      }
+    ],
+    "per_material": {
+      "S355J2H": {
+        "material_name": "S355J2H Structural Steel (EN 10210)",
+        "yield_mpa": 355.0,
+        "uts_mpa": 510.0,
+        "element_count": 49961,
+        "node_count": 104639,
+        "max_vm_mpa": 87.82,
+        "p999_vm_mpa": 53.71,
+        "p995_vm_mpa": 38.79,
+        "p990_vm_mpa": 31.74,
+        "sf_yield_peak": 4.04,
+        "sf_yield_p999": 6.61,
+        "sf_yield_p995": 9.15,
+        "sf_uts_peak": 5.81,
+        "max_vm_xyz_mm": [
+          182.0,
+          310.2,
+          380.0
+        ]
+      },
+      "Al5754": {
+        "material_name": "EN AW-5754-H22 Aluminum Alloy",
+        "yield_mpa": 130.0,
+        "uts_mpa": 220.0,
+        "element_count": 3572,
+        "node_count": 8244,
+        "max_vm_mpa": 17.55,
+        "p999_vm_mpa": 10.22,
+        "p995_vm_mpa": 7.76,
+        "p990_vm_mpa": 6.3,
+        "sf_yield_peak": 7.41,
+        "sf_yield_p999": 12.72,
+        "sf_yield_p995": 16.76,
+        "sf_uts_peak": 12.53,
+        "max_vm_xyz_mm": [
+          -142.0,
+          -314.8,
+          395.0
+        ]
+      }
+    },
+    "title": "LC4: Frontal Rock Strike (1500 N Bumper + 1000 N Skid) + 4x 95 Nm Peak Stall",
+    "analysis_name": "LC4_BumperSkid_Impact_Stall",
+    "timing": {
+      "total_s": 27.9,
+      "write_inp_s": 15.1,
+      "ccx_solve_s": 7.23
+    },
+    "mesh_nodes": 110604,
+    "mesh_volumes": 53533,
+    "actual_cload_N": [
+      0.0,
+      -2319.15,
+      90.37
+    ],
+    "per_load_cload_N": {
+      "LC4_Fz_Battery_REPT54Ah_BMS": [
+        0.0,
+        0.0,
+        -97.35
+      ],
+      "LC4_Fz_PowerBox_NEKU_IP65_Victron": [
+        0.0,
+        0.0,
+        -76.27
+      ],
+      "LC4_Fz_IoT_Kradex_AirShield": [
+        0.0,
+        0.0,
+        -12.04
+      ],
+      "LC4_Fz_Motors_4x_Magma1016WZ": [
+        0.0,
+        0.0,
+        -127.49
+      ],
+      "LC4_Fz_NEMA23_TopMotor": [
+        0.0,
+        0.0,
+        -12.03
+      ],
+      "LC4_Fz_ZMast_Rails_Screw_Probe": [
+        0.0,
+        0.0,
+        -142.61
+      ],
+      "LC4_Fz_Cup_XShuttle_7in1": [
+        0.0,
+        0.0,
+        -15.43
+      ],
+      "LC4_FrontBumper_Impact_1500N": [
+        0.0,
+        -1500.0,
+        0.0
+      ],
+      "LC4_FrontSkid_RockHit_1000N": [
+        0.0,
+        -819.15,
+        573.58
+      ],
+      "LC4_Stall_FR_Hi": [
+        0.0,
+        1144.58,
+        0.0
+      ],
+      "LC4_Stall_FR_Lo": [
+        0.0,
+        -1144.58,
+        0.0
+      ],
+      "LC4_Stall_FL_Hi": [
+        0.0,
+        1144.58,
+        0.0
+      ],
+      "LC4_Stall_FL_Lo": [
+        0.0,
+        -1144.58,
+        0.0
+      ],
+      "LC4_Stall_RR_Hi": [
+        0.0,
+        1144.58,
+        0.0
+      ],
+      "LC4_Stall_RR_Lo": [
+        0.0,
+        -1144.58,
+        0.0
+      ],
+      "LC4_Stall_RL_Hi": [
+        0.0,
+        1144.58,
+        0.0
+      ],
+      "LC4_Stall_RL_Lo": [
+        0.0,
+        -1144.58,
+        0.0
+      ]
+    },
+    "applied_net_force_N": [
+      0.0,
+      -2319.15,
+      -741.82
+    ],
+    "reactions": {
+      "Rx_N": 0.0,
+      "Ry_N": 2319.15,
+      "Rz_N": 754.15,
+      "R_mag_N": 2438.69
+    },
+    "equilibrium_error_pct": 0.506
+  },
+  "LC5": {
+    "title": "LC5: Structural Modal Analysis (Natural Frequencies, Modes 1-6)",
+    "analysis_name": "LC5_Modal_NaturalFrequencies",
+    "timing": {
+      "total_s": 51.56,
+      "write_inp_s": 12.73,
+      "ccx_solve_s": 16.24
+    },
+    "mass_loading_scale_factor": 0.789,
+    "modes": [
+      {
+        "mode": 1,
+        "freq_structural_hz": 50.45,
+        "freq_loaded_est_hz": 39.79,
+        "result_obj": "CCX_EigenMode_1_Results"
+      },
+      {
+        "mode": 2,
+        "freq_structural_hz": 50.5,
+        "freq_loaded_est_hz": 39.83,
+        "result_obj": "CCX_EigenMode_2_Results"
+      },
+      {
+        "mode": 3,
+        "freq_structural_hz": 50.6,
+        "freq_loaded_est_hz": 39.91,
+        "result_obj": "CCX_EigenMode_3_Results"
+      },
+      {
+        "mode": 4,
+        "freq_structural_hz": 113.61,
+        "freq_loaded_est_hz": 89.6,
+        "result_obj": "CCX_EigenMode_4_Results"
+      },
+      {
+        "mode": 5,
+        "freq_structural_hz": 114.94,
+        "freq_loaded_est_hz": 90.64,
+        "result_obj": "CCX_EigenMode_5_Results"
+      },
+      {
+        "mode": 6,
+        "freq_structural_hz": 116.53,
+        "freq_loaded_est_hz": 91.9,
+        "result_obj": "CCX_EigenMode_6_Results"
+      }
+    ]
+  },
+  "LC1_Fine": {
+    "max_vm_mpa": 24.76,
+    "p999_vm_mpa": 14.02,
+    "p995_vm_mpa": 9.49,
+    "max_vm_xyz_mm": [
+      114.1,
+      -95.0,
+      940.0
+    ],
+    "max_disp_mm": 0.146,
+    "max_disp_vec_mm": [
+      0.0,
+      -0.136,
+      0.053
+    ],
+    "max_disp_xyz_mm": [
+      42.0,
+      -22.0,
+      1420.0
+    ],
+    "min_sf_yield_peak": 9.38,
+    "min_sf_yield_p999": 25.22,
+    "hotspots": [
+      {
+        "vm_mpa": 24.76,
+        "xyz_mm": [
+          114.1,
+          -95.0,
+          940.0
+        ],
+        "disp_mm": 0.024
+      },
+      {
+        "vm_mpa": 22.61,
+        "xyz_mm": [
+          -114.1,
+          -95.0,
+          940.0
+        ],
+        "disp_mm": 0.024
+      },
+      {
+        "vm_mpa": 15.81,
+        "xyz_mm": [
+          -92.0,
+          -135.0,
+          716.3
+        ],
+        "disp_mm": 0.053
+      },
+      {
+        "vm_mpa": 15.8,
+        "xyz_mm": [
+          92.0,
+          -135.0,
+          716.3
+        ],
+        "disp_mm": 0.053
+      },
+      {
+        "vm_mpa": 14.24,
+        "xyz_mm": [
+          -52.0,
+          -119.0,
+          456.2
+        ],
+        "disp_mm": 0.019
+      }
+    ],
+    "per_material": {
+      "S355J2H": {
+        "material_name": "S355J2H Structural Steel (EN 10210)",
+        "yield_mpa": 355.0,
+        "uts_mpa": 510.0,
+        "element_count": 77256,
+        "node_count": 159633,
+        "max_vm_mpa": 24.76,
+        "p999_vm_mpa": 14.08,
+        "p995_vm_mpa": 9.64,
+        "p990_vm_mpa": 7.74,
+        "sf_yield_peak": 14.34,
+        "sf_yield_p999": 25.22,
+        "sf_yield_p995": 36.83,
+        "sf_uts_peak": 20.6,
+        "max_vm_xyz_mm": [
+          114.1,
+          -95.0,
+          940.0
+        ]
+      },
+      "Al5754": {
+        "material_name": "EN AW-5754-H22 Aluminum Alloy",
+        "yield_mpa": 130.0,
+        "uts_mpa": 220.0,
+        "element_count": 5395,
+        "node_count": 12029,
+        "max_vm_mpa": 13.86,
+        "p999_vm_mpa": 3.87,
+        "p995_vm_mpa": 2.43,
+        "p990_vm_mpa": 2.1,
+        "sf_yield_peak": 9.38,
+        "sf_yield_p999": 33.6,
+        "sf_yield_p995": 53.49,
+        "sf_uts_peak": 15.87,
+        "max_vm_xyz_mm": [
+          142.0,
+          -314.8,
+          395.0
+        ]
+      }
+    },
+    "title": "LC1: Peak Soil Sampling Plunge (1500 N Thrust + 300 N Rock Snag + 1G)",
+    "analysis_name": "LC1_FineMesh_Convergence",
+    "timing": {
+      "total_s": 41.77,
+      "write_inp_s": 23.02,
+      "ccx_solve_s": 11.1
+    },
+    "mesh_nodes": 168859,
+    "mesh_volumes": 82651,
+    "actual_cload_N": [
+      0.0,
+      -300.0,
+      1015.19
+    ],
+    "per_load_cload_N": {
+      "LC1_Fz_Battery_REPT54Ah_BMS": [
+        0.0,
+        0.0,
+        -97.68
+      ],
+      "LC1_Fz_PowerBox_NEKU_IP65_Victron": [
+        0.0,
+        0.0,
+        -76.49
+      ],
+      "LC1_Fz_IoT_Kradex_AirShield": [
+        0.0,
+        0.0,
+        -12.1
+      ],
+      "LC1_Fz_Motors_4x_Magma1016WZ": [
+        0.0,
+        0.0,
+        -127.49
+      ],
+      "LC1_Fz_NEMA23_TopMotor": [
+        0.0,
+        0.0,
+        -12.53
+      ],
+      "LC1_Fz_ZMast_Rails_Screw_Probe": [
+        0.0,
+        0.0,
+        -143.02
+      ],
+      "LC1_Fz_Cup_XShuttle_7in1": [
+        0.0,
+        0.0,
+        -15.51
+      ],
+      "LC1_BK12_PlungeThrust_1500N": [
+        0.0,
+        0.0,
+        1500.0
+      ],
+      "LC1_UpperCarriage_PullY_2055N": [
+        0.0,
+        2055.0,
+        0.0
+      ],
+      "LC1_LowerCarriage_PushY_2355N": [
+        0.0,
+        -2355.0,
+        0.0
+      ]
+    },
+    "applied_net_force_N": [
+      0.0,
+      -300.0,
+      183.0
+    ],
+    "reactions": {
+      "Rx_N": 0.0,
+      "Ry_N": 300.0,
+      "Rz_N": -172.96,
+      "R_mag_N": 346.29
+    },
+    "equilibrium_error_pct": 2.856
+  }
+}
