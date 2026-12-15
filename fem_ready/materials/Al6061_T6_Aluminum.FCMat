@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "dbf4fb85-94db-4290-a40e-0963353bad80"
+  Name: "Al6061_T6_Aluminum"
+  Description: "EN AW-6061-T6 Aluminum Alloy — EN 573-3 structural aluminum (plunger drive tower, crosshead, measuring cup sled)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "2700 kg/m^3"
+    PoissonRatio: "0.33"
+    ShearModulus: "25,9023 GPa"
+    UltimateTensileStrength: "310 MPa"
+    YieldStrength: "276 MPa"
+    YoungsModulus: "68,9 GPa"

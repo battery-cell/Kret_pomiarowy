@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "265a5e21-12d1-46e8-ae7f-429a21aae31c"
+  Name: "Al7075_T6_Aluminum"
+  Description: "EN AW-7075-T6 Aerospace Aluminum — AMS 4045 / EN 485-2 high-strength aluminum (Z-probe carriage, clamp collar, TR20x4 nut block, NA27 load cell)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "2810 kg/m^3"
+    PoissonRatio: "0.33"
+    ShearModulus: "26,9549 GPa"
+    UltimateTensileStrength: "572 MPa"
+    YieldStrength: "503 MPa"
+    YoungsModulus: "71,7 GPa"

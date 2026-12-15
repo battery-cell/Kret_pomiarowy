@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "bf42eb12-6fdb-416f-9702-a124d6ab4f0b"
+  Name: "CuSn7Zn4Pb7_Bronze"
+  Description: "CuSn7Zn4Pb7 (RG7) Bearing Bronze — EN 1982 leaded tin bronze (TR20x4 & TR8x4 trapezoidal leadscrew nuts)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "8800 kg/m^3"
+    PoissonRatio: "0.34"
+    ShearModulus: "37,3134 GPa"
+    UltimateTensileStrength: "270 MPa"
+    YieldStrength: "140 MPa"
+    YoungsModulus: "100 GPa"

@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "49361aed-1f7b-43a5-9f37-4ef88c52d4f2"
+  Name: "AISI304_Stainless_Steel"
+  Description: "AISI 304 (1.4301) Stainless Steel — EN 10088-2 austenitic stainless steel (60x40x2 soil probe tube, plunger rods, TR8x2/TR8x4 shafts)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "7900 kg/m^3"
+    PoissonRatio: "0.29"
+    ShearModulus: "74,8062 GPa"
+    UltimateTensileStrength: "505 MPa"
+    YieldStrength: "215 MPa"
+    YoungsModulus: "193 GPa"

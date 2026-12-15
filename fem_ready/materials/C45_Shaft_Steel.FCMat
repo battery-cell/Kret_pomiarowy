@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "1c6861d4-9588-4020-a73a-0cc89f88f31f"
+  Name: "C45_Shaft_Steel"
+  Description: "C45 (1.0503) Medium-Carbon Steel — EN ISO 683-1 normalized/Q&T shaft steel (Ø25mm drive axles, TR20x4 leadscrew, BK12/BF12 blocks, SM12 hubs)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "7850 kg/m^3"
+    PoissonRatio: "0.3"
+    ShearModulus: "80,7692 GPa"
+    UltimateTensileStrength: "650 MPa"
+    YieldStrength: "430 MPa"
+    YoungsModulus: "210 GPa"

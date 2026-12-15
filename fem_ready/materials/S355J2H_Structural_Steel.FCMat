@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "9dba24a8-8f8e-436d-a34b-37ca11f73d85"
+  Name: "S355J2H_Structural_Steel"
+  Description: "S355J2H Structural Steel (EN 10210) — EN 10210-1 / EN 10025-2 structural steel (frame, mast, portals, gussets, skids, cup subframe, wheel adapters)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "7850 kg/m^3"
+    PoissonRatio: "0.3"
+    ShearModulus: "80,7692 GPa"
+    UltimateTensileStrength: "510 MPa"
+    YieldStrength: "355 MPa"
+    YoungsModulus: "210 GPa"

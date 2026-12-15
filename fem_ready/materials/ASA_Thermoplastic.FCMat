@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "fd9177d7-749d-49b3-aacc-5351cf4b1f79"
+  Name: "ASA_Thermoplastic"
+  Description: "ASA Engineering Thermoplastic — UV-resistant acrylonitrile styrene acrylate (measuring cup chamber & bottom dump flap)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "1070 kg/m^3"
+    PoissonRatio: "0.38"
+    ShearModulus: "760,9 MPa"
+    UltimateTensileStrength: "47 MPa"
+    YieldStrength: "42 MPa"
+    YoungsModulus: "2100 MPa"

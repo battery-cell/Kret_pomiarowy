@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "9069c366-1065-4fb7-97fb-c75e109d0ddb"
+  Name: "Hardox450_Wear_Steel"
+  Description: "Hardox 450 Wear-Resistant Steel — SSAB Hardox 450 (450 HBW) abrasion-resistant steel (replaceable beveled soil-cutting probe tip)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "7850 kg/m^3"
+    PoissonRatio: "0.3"
+    ShearModulus: "80,7692 GPa"
+    UltimateTensileStrength: "1400 MPa"
+    YieldStrength: "1200 MPa"
+    YoungsModulus: "210 GPa"

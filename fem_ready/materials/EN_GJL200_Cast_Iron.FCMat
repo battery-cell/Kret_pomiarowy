@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "271b31e7-7d62-4657-bb69-c30f94f251d8"
+  Name: "EN_GJL200_Cast_Iron"
+  Description: "EN-GJL-200 Grey Cast Iron — EN 1561 grey cast iron (UCF205 flanged pillow-block bearing housings, KFL08 flange bearings)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "7150 kg/m^3"
+    PoissonRatio: "0.26"
+    ShearModulus: "43,6508 GPa"
+    UltimateTensileStrength: "200 MPa"
+    YieldStrength: "200 MPa"
+    YoungsModulus: "110 GPa"

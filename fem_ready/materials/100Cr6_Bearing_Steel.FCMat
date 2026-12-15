@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "03797092-e428-465b-a258-1d10abefea59"
+  Name: "100Cr6_Bearing_Steel"
+  Description: "100Cr6 (1.3505) Hardened Bearing Steel — ISO 683-17 bearing & linear guideway steel (TGR15R rails, TGH15CA blocks, MGN12H rail/blocks, UC205 inserts)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "7810 kg/m^3"
+    PoissonRatio: "0.3"
+    ShearModulus: "80,7692 GPa"
+    UltimateTensileStrength: "900 MPa"
+    YieldStrength: "550 MPa"
+    YoungsModulus: "210 GPa"

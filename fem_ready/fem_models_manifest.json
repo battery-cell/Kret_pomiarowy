@@ -1,0 +1,1331 @@
+{
+  "generated_at": "2026-12-15 19:31:37",
+  "freecad_version": "27.1.0",
+  "materials_count": 12,
+  "models_count": 12,
+  "models": [
+    {
+      "id": "00_Full_Assembled_Structural",
+      "title": "Kret Pomiarowy V4 \u2014 Full Assembled FEM-Ready Structural Robot",
+      "step_file": "fem_ready/step/00_Full_Assembled_Structural.step",
+      "step_size_kb": 3666.5,
+      "fcstd_file": "fem_ready/fcstd/00_Full_Assembled_Structural.FCStd",
+      "fcstd_size_mb": 11.52,
+      "body_count": 69,
+      "compsolid_solids": 58,
+      "compsolid_faces": 3062,
+      "valid_brep": true,
+      "total_mass_kg": 118.116,
+      "materials_kg": {
+        "AISI304": 1.701,
+        "ASA": 0.26,
+        "Al5754_H22": 3.343,
+        "Al6061_T6": 0.618,
+        "Al7075_T6": 2.655,
+        "Bearing_100Cr6": 6.851,
+        "Bronze_RG7": 0.363,
+        "C45_Steel": 5.558,
+        "EN_GJL200": 5.884,
+        "Hardox450": 0.227,
+        "POM_C": 0.081,
+        "S355J2H": 90.574
+      },
+      "fem_materials": {
+        "Mat_Al5754_H22": "3 solid(s)",
+        "Mat_EN_GJL200": "10 solid(s)",
+        "Mat_Bearing_100Cr6": "17 solid(s)",
+        "Mat_C45_Steel": "7 solid(s)",
+        "Mat_AISI304": "5 solid(s)",
+        "Mat_Al6061_T6": "3 solid(s)",
+        "Mat_Al7075_T6": "2 solid(s)",
+        "Mat_Bronze_RG7": "1 solid(s)",
+        "Mat_Hardox450": "1 solid(s)",
+        "Mat_POM_C": "1 solid(s)",
+        "Mat_ASA": "2 solid(s)",
+        "Mat_S355J2H_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 35.0,
+        "lc_min_mm": 2.0,
+        "order": "2nd (C3D10)",
+        "nodes": 243747,
+        "volumes": 124806
+      },
+      "bodies": [
+        {
+          "name": "Chassis_Ladder_Frame_S355",
+          "label": "Chassis_Ladder_Frame_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 20.3359
+        },
+        {
+          "name": "Mast_Truss_40x40x2_S355",
+          "label": "Mast_Truss_40x40x2_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 11.531
+        },
+        {
+          "name": "Mast_Backplate_6mm_S355",
+          "label": "Mast_Backplate_6mm_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 9.5473
+        },
+        {
+          "name": "EStop_Arch_and_Stanchions_S355",
+          "label": "EStop_Arch_and_Stanchions_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.801
+        },
+        {
+          "name": "Cup_Chamber_Subframe_S355",
+          "label": "Cup_Chamber_Subframe_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.6633
+        },
+        {
+          "name": "Portal_Pod_FR_S355",
+          "label": "Portal_Pod_FR_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Portal_Pod_FL_S355",
+          "label": "Portal_Pod_FL_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Portal_Pod_RR_S355",
+          "label": "Portal_Pod_RR_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Portal_Pod_RL_S355",
+          "label": "Portal_Pod_RL_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Transverse_Arch_Front_S355",
+          "label": "Transverse_Arch_Front_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.436
+        },
+        {
+          "name": "Transverse_Arch_Rear_S355",
+          "label": "Transverse_Arch_Rear_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.436
+        },
+        {
+          "name": "Skid_Plate_Front_S355",
+          "label": "Skid_Plate_Front_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.5856
+        },
+        {
+          "name": "Skid_Plate_Rear_S355",
+          "label": "Skid_Plate_Rear_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.5856
+        },
+        {
+          "name": "Battery_Cradle_Al5754",
+          "label": "Battery_Cradle_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 1.2135
+        },
+        {
+          "name": "Rear_IP65_Tray_Al5754",
+          "label": "Rear_IP65_Tray_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 0.8629
+        },
+        {
+          "name": "Front_IoT_Deck_Al5754",
+          "label": "Front_IoT_Deck_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 1.2664
+        },
+        {
+          "name": "UCF205_Housing_FR_In_GJL200",
+          "label": "UCF205_Housing_FR_In_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UCF205_Housing_FR_Out_GJL200",
+          "label": "UCF205_Housing_FR_Out_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UC205_Bearing_FR_In_100Cr6",
+          "label": "UC205_Bearing_FR_In_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "UC205_Bearing_FR_Out_100Cr6",
+          "label": "UC205_Bearing_FR_Out_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "Drive_Axle_FR_C45",
+          "label": "Drive_Axle_FR_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.7671
+        },
+        {
+          "name": "Hub_SM12_Adapter_FR_S355",
+          "label": "Hub_SM12_Adapter_FR_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.3909
+        },
+        {
+          "name": "UCF205_Housing_FL_In_GJL200",
+          "label": "UCF205_Housing_FL_In_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UCF205_Housing_FL_Out_GJL200",
+          "label": "UCF205_Housing_FL_Out_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UC205_Bearing_FL_In_100Cr6",
+          "label": "UC205_Bearing_FL_In_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "UC205_Bearing_FL_Out_100Cr6",
+          "label": "UC205_Bearing_FL_Out_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "Drive_Axle_FL_C45",
+          "label": "Drive_Axle_FL_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.7671
+        },
+        {
+          "name": "Hub_SM12_Adapter_FL_S355",
+          "label": "Hub_SM12_Adapter_FL_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.3909
+        },
+        {
+          "name": "UCF205_Housing_RR_In_GJL200",
+          "label": "UCF205_Housing_RR_In_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UCF205_Housing_RR_Out_GJL200",
+          "label": "UCF205_Housing_RR_Out_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UC205_Bearing_RR_In_100Cr6",
+          "label": "UC205_Bearing_RR_In_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "UC205_Bearing_RR_Out_100Cr6",
+          "label": "UC205_Bearing_RR_Out_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "Drive_Axle_RR_C45",
+          "label": "Drive_Axle_RR_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.7671
+        },
+        {
+          "name": "Hub_SM12_Adapter_RR_S355",
+          "label": "Hub_SM12_Adapter_RR_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.3909
+        },
+        {
+          "name": "UCF205_Housing_RL_In_GJL200",
+          "label": "UCF205_Housing_RL_In_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UCF205_Housing_RL_Out_GJL200",
+          "label": "UCF205_Housing_RL_Out_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UC205_Bearing_RL_In_100Cr6",
+          "label": "UC205_Bearing_RL_In_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "UC205_Bearing_RL_Out_100Cr6",
+          "label": "UC205_Bearing_RL_Out_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2551
+        },
+        {
+          "name": "Drive_Axle_RL_C45",
+          "label": "Drive_Axle_RL_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.7671
+        },
+        {
+          "name": "Hub_SM12_Adapter_RL_S355",
+          "label": "Hub_SM12_Adapter_RL_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.3909
+        },
+        {
+          "name": "Linear_Rail_TGR15R_Left_100Cr6",
+          "label": "Linear_Rail_TGR15R_Left_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 1.5822
+        },
+        {
+          "name": "Linear_Rail_TGR15R_Right_100Cr6",
+          "label": "Linear_Rail_TGR15R_Right_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 1.5822
+        },
+        {
+          "name": "Bearing_Block_BK12_C45",
+          "label": "Bearing_Block_BK12_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.3174
+        },
+        {
+          "name": "Bearing_Block_BF12_C45",
+          "label": "Bearing_Block_BF12_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.2633
+        },
+        {
+          "name": "Leadscrew_TR20x4_Simplified_C45",
+          "label": "Leadscrew_TR20x4_Simplified_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 1.909
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Upper_L_100Cr6",
+          "label": "Linear_Block_TGH15CA_Upper_L_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.3097
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Upper_R_100Cr6",
+          "label": "Linear_Block_TGH15CA_Upper_R_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.3097
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Lower_L_100Cr6",
+          "label": "Linear_Block_TGH15CA_Lower_L_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.309
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Lower_R_100Cr6",
+          "label": "Linear_Block_TGH15CA_Lower_R_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.309
+        },
+        {
+          "name": "Z_Carriage_and_NutBlock_Al7075",
+          "label": "Z_Carriage_and_NutBlock_Al7075",
+          "material": "Al7075_T6",
+          "shape_material": "Al7075_T6_Aluminum",
+          "mass_kg": 2.6261
+        },
+        {
+          "name": "Leadscrew_Nut_TR20x4_Bronze",
+          "label": "Leadscrew_Nut_TR20x4_Bronze",
+          "material": "Bronze_RG7",
+          "shape_material": "CuSn7Zn4Pb7_Bronze",
+          "mass_kg": 0.3635
+        },
+        {
+          "name": "Soil_Probe_Tube_60x40x2_AISI304",
+          "label": "Soil_Probe_Tube_60x40x2_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 1.2014
+        },
+        {
+          "name": "Cutting_Tip_Beveled_Hardox450",
+          "label": "Cutting_Tip_Beveled_Hardox450",
+          "material": "Hardox450",
+          "shape_material": "Hardox450_Wear_Steel",
+          "mass_kg": 0.2272
+        },
+        {
+          "name": "Plunger_Drive_Tower_Al6061",
+          "label": "Plunger_Drive_Tower_Al6061",
+          "material": "Al6061_T6",
+          "shape_material": "Al6061_T6_Aluminum",
+          "mass_kg": 0.4476
+        },
+        {
+          "name": "Plunger_Guide_Rod_Left_AISI304",
+          "label": "Plunger_Guide_Rod_Left_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.0815
+        },
+        {
+          "name": "Plunger_Guide_Rod_Right_AISI304",
+          "label": "Plunger_Guide_Rod_Right_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.0815
+        },
+        {
+          "name": "Plunger_KFL08_Lower_GJL200",
+          "label": "Plunger_KFL08_Lower_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.0417
+        },
+        {
+          "name": "Plunger_KFL08_Upper_GJL200",
+          "label": "Plunger_KFL08_Upper_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.0417
+        },
+        {
+          "name": "Leadscrew_TR8x2_Simplified_AISI304",
+          "label": "Leadscrew_TR8x2_Simplified_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.117
+        },
+        {
+          "name": "Plunger_Crosshead_Al6061",
+          "label": "Plunger_Crosshead_Al6061",
+          "material": "Al6061_T6",
+          "shape_material": "Al6061_T6_Aluminum",
+          "mass_kg": 0.0896
+        },
+        {
+          "name": "Plunger_Push_Rods_AISI304",
+          "label": "Plunger_Push_Rods_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.2194
+        },
+        {
+          "name": "Plunger_Head_and_Wiper_POM_C",
+          "label": "Plunger_Head_and_Wiper_POM_C",
+          "material": "POM_C",
+          "shape_material": "POM_C_Acetal",
+          "mass_kg": 0.0814
+        },
+        {
+          "name": "Linear_Rail_MGN12H_100Cr6",
+          "label": "Linear_Rail_MGN12H_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2541
+        },
+        {
+          "name": "Linear_Block_MGN12H_Left_100Cr6",
+          "label": "Linear_Block_MGN12H_Left_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.0772
+        },
+        {
+          "name": "Linear_Block_MGN12H_Right_100Cr6",
+          "label": "Linear_Block_MGN12H_Right_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.0772
+        },
+        {
+          "name": "Cup_Sled_Al6061",
+          "label": "Cup_Sled_Al6061",
+          "material": "Al6061_T6",
+          "shape_material": "Al6061_T6_Aluminum",
+          "mass_kg": 0.0805
+        },
+        {
+          "name": "Load_Cell_NA27_5kg_Al7075",
+          "label": "Load_Cell_NA27_5kg_Al7075",
+          "material": "Al7075_T6",
+          "shape_material": "Al7075_T6_Aluminum",
+          "mass_kg": 0.0292
+        },
+        {
+          "name": "Measuring_Cup_ASA",
+          "label": "Measuring_Cup_ASA",
+          "material": "ASA",
+          "shape_material": "ASA_Thermoplastic",
+          "mass_kg": 0.2018
+        },
+        {
+          "name": "Cup_Dump_Flap_ASA",
+          "label": "Cup_Dump_Flap_ASA",
+          "material": "ASA",
+          "shape_material": "ASA_Thermoplastic",
+          "mass_kg": 0.0582
+        }
+      ]
+    },
+    {
+      "id": "01_Chassis_Ladder_Frame_S355",
+      "title": "Main Chassis Ladder Frame & Front Bumper (S355J2H)",
+      "step_file": "fem_ready/step/01_Chassis_Ladder_Frame_S355.step",
+      "step_size_kb": 140.7,
+      "fcstd_file": "fem_ready/fcstd/01_Chassis_Ladder_Frame_S355.FCStd",
+      "fcstd_size_mb": 2.07,
+      "body_count": 1,
+      "compsolid_solids": 1,
+      "compsolid_faces": 116,
+      "valid_brep": true,
+      "total_mass_kg": 20.336,
+      "materials_kg": {
+        "S355J2H": 20.336
+      },
+      "fem_materials": {
+        "Mat_S355J2H": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 18.0,
+        "lc_min_mm": 4.0,
+        "order": "2nd (C3D10)",
+        "nodes": 50874,
+        "volumes": 25507
+      },
+      "bodies": [
+        {
+          "name": "Chassis_Ladder_Frame_S355",
+          "label": "Chassis_Ladder_Frame_50x50x3_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 20.3359
+        }
+      ]
+    },
+    {
+      "id": "02_Mast_Gantry_Truss_S355",
+      "title": "Triangulated Mast Gantry, Backplate, Linear Rails & BK/BF Blocks",
+      "step_file": "fem_ready/step/02_Mast_Gantry_Truss_S355.step",
+      "step_size_kb": 446.3,
+      "fcstd_file": "fem_ready/fcstd/02_Mast_Gantry_Truss_S355.FCStd",
+      "fcstd_size_mb": 2.64,
+      "body_count": 6,
+      "compsolid_solids": 6,
+      "compsolid_faces": 407,
+      "valid_brep": true,
+      "total_mass_kg": 24.823,
+      "materials_kg": {
+        "Bearing_100Cr6": 3.164,
+        "C45_Steel": 0.581,
+        "S355J2H": 21.078
+      },
+      "fem_materials": {
+        "Mat_Bearing_100Cr6": "2 solid(s)",
+        "Mat_C45_Steel": "2 solid(s)",
+        "Mat_S355J2H_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 20.0,
+        "lc_min_mm": 4.0,
+        "order": "2nd (C3D10)",
+        "nodes": 61094,
+        "volumes": 31692
+      },
+      "bodies": [
+        {
+          "name": "Mast_Truss_40x40x2_S355",
+          "label": "Mast_Truss_40x40x2_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 11.531
+        },
+        {
+          "name": "Mast_Backplate_6mm_S355",
+          "label": "Mast_Backplate_6mm_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 9.5473
+        },
+        {
+          "name": "Linear_Rail_TGR15R_Left_100Cr6",
+          "label": "Linear_Rail_TGR15R_Left_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 1.5822
+        },
+        {
+          "name": "Linear_Rail_TGR15R_Right_100Cr6",
+          "label": "Linear_Rail_TGR15R_Right_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 1.5822
+        },
+        {
+          "name": "Bearing_Block_BK12_C45",
+          "label": "Bearing_Block_BK12_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.3174
+        },
+        {
+          "name": "Bearing_Block_BF12_C45",
+          "label": "Bearing_Block_BF12_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.2633
+        }
+      ]
+    },
+    {
+      "id": "03_Portal_Axle_Unit_Front_S355",
+      "title": "Front Portal Drop-Pods, Transverse Arch, Skid Plate & UCF205 Housings",
+      "step_file": "fem_ready/step/03_Portal_Axle_Unit_Front_S355.step",
+      "step_size_kb": 677.2,
+      "fcstd_file": "fem_ready/fcstd/03_Portal_Axle_Unit_Front_S355.FCStd",
+      "fcstd_size_mb": 2.52,
+      "body_count": 8,
+      "compsolid_solids": 8,
+      "compsolid_faces": 524,
+      "valid_brep": true,
+      "total_mass_kg": 20.466,
+      "materials_kg": {
+        "EN_GJL200": 2.9,
+        "S355J2H": 17.566
+      },
+      "fem_materials": {
+        "Mat_EN_GJL200": "4 solid(s)",
+        "Mat_S355J2H_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 18.0,
+        "lc_min_mm": 4.0,
+        "order": "2nd (C3D10)",
+        "nodes": 54266,
+        "volumes": 26858
+      },
+      "bodies": [
+        {
+          "name": "Portal_Pod_FR_S355",
+          "label": "Portal_Pod_FR_8mm_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Portal_Pod_FL_S355",
+          "label": "Portal_Pod_FL_8mm_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Transverse_Arch_Front_S355",
+          "label": "Transverse_Arch_Front_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.436
+        },
+        {
+          "name": "Skid_Plate_Front_S355",
+          "label": "Skid_Plate_Front_4mm_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.5856
+        },
+        {
+          "name": "UCF205_Housing_FR_In_GJL200",
+          "label": "UCF205_Housing_FR_In_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UCF205_Housing_FR_Out_GJL200",
+          "label": "UCF205_Housing_FR_Out_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UCF205_Housing_FL_In_GJL200",
+          "label": "UCF205_Housing_FL_In_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        },
+        {
+          "name": "UCF205_Housing_FL_Out_GJL200",
+          "label": "UCF205_Housing_FL_Out_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.7251
+        }
+      ]
+    },
+    {
+      "id": "04_Battery_Cradle_Al5754",
+      "title": "Recessed Low-CoG Battery Cradle (EN AW-5754-H22)",
+      "step_file": "fem_ready/step/04_Battery_Cradle_Al5754.step",
+      "step_size_kb": 68.9,
+      "fcstd_file": "fem_ready/fcstd/04_Battery_Cradle_Al5754.FCStd",
+      "fcstd_size_mb": 0.69,
+      "body_count": 1,
+      "compsolid_solids": 1,
+      "compsolid_faces": 60,
+      "valid_brep": true,
+      "total_mass_kg": 1.214,
+      "materials_kg": {
+        "Al5754_H22": 1.214
+      },
+      "fem_materials": {
+        "Mat_Al5754_H22": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 10.0,
+        "lc_min_mm": 2.5,
+        "order": "2nd (C3D10)",
+        "nodes": 17000,
+        "volumes": 8241
+      },
+      "bodies": [
+        {
+          "name": "Battery_Cradle_Al5754",
+          "label": "Battery_Cradle_5mm_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 1.2135
+        }
+      ]
+    },
+    {
+      "id": "05_Rear_IP65_Tray_and_EStop_Arch",
+      "title": "Cantilevered Rear IP65 Tray & E-STOP Protective Arch",
+      "step_file": "fem_ready/step/05_Rear_IP65_Tray_and_EStop_Arch.step",
+      "step_size_kb": 75.0,
+      "fcstd_file": "fem_ready/fcstd/05_Rear_IP65_Tray_and_EStop_Arch.FCStd",
+      "fcstd_size_mb": 0.68,
+      "body_count": 4,
+      "compsolid_solids": 4,
+      "compsolid_faces": 59,
+      "valid_brep": true,
+      "total_mass_kg": 2.981,
+      "materials_kg": {
+        "Al5754_H22": 0.863,
+        "S355J2H": 2.118
+      },
+      "fem_materials": {
+        "Mat_Al5754_H22": "1 solid(s)",
+        "Mat_S355J2H_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 14.0,
+        "lc_min_mm": 3.0,
+        "order": "2nd (C3D10)",
+        "nodes": 16592,
+        "volumes": 8027
+      },
+      "bodies": [
+        {
+          "name": "Rear_IP65_Tray_Al5754",
+          "label": "Rear_IP65_Tray_5mm_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 0.8629
+        },
+        {
+          "name": "Rear_Tray_Gusset_L_S355",
+          "label": "Rear_Tray_UnderGusset_L_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 0.1587
+        },
+        {
+          "name": "Rear_Tray_Gusset_R_S355",
+          "label": "Rear_Tray_UnderGusset_R_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 0.1587
+        },
+        {
+          "name": "EStop_Arch_and_Stanchions_S355",
+          "label": "EStop_Stanchions_and_GrabBar_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.801
+        }
+      ]
+    },
+    {
+      "id": "06_Front_IoT_Deck_Al5754",
+      "title": "Front IoT & Sensor Deck Plate (EN AW-5754-H22)",
+      "step_file": "fem_ready/step/06_Front_IoT_Deck_Al5754.step",
+      "step_size_kb": 17.0,
+      "fcstd_file": "fem_ready/fcstd/06_Front_IoT_Deck_Al5754.FCStd",
+      "fcstd_size_mb": 0.8,
+      "body_count": 1,
+      "compsolid_solids": 1,
+      "compsolid_faces": 12,
+      "valid_brep": true,
+      "total_mass_kg": 1.266,
+      "materials_kg": {
+        "Al5754_H22": 1.266
+      },
+      "fem_materials": {
+        "Mat_Al5754_H22": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 10.0,
+        "lc_min_mm": 2.5,
+        "order": "2nd (C3D10)",
+        "nodes": 17951,
+        "volumes": 8704
+      },
+      "bodies": [
+        {
+          "name": "Front_IoT_Deck_Al5754",
+          "label": "Front_IoT_Deck_5mm_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 1.2664
+        }
+      ]
+    },
+    {
+      "id": "07_Chassis_Full_Welded_Structure",
+      "title": "Complete Primary Welded Chassis Structure (S355J2H + Al 5754-H22)",
+      "step_file": "fem_ready/step/07_Chassis_Full_Welded_Structure.step",
+      "step_size_kb": 1613.6,
+      "fcstd_file": "fem_ready/fcstd/07_Chassis_Full_Welded_Structure.FCStd",
+      "fcstd_size_mb": 6.21,
+      "body_count": 16,
+      "compsolid_solids": 5,
+      "compsolid_faces": 1224,
+      "valid_brep": true,
+      "total_mass_kg": 84.353,
+      "materials_kg": {
+        "Al5754_H22": 3.343,
+        "S355J2H": 81.011
+      },
+      "fem_materials": {
+        "Mat_Al5754_H22": "3 solid(s)",
+        "Mat_S355J2H_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 28.0,
+        "lc_min_mm": 5.5,
+        "order": "2nd (C3D10)",
+        "nodes": 134478,
+        "volumes": 65451
+      },
+      "bodies": [
+        {
+          "name": "Chassis_Ladder_Frame_S355",
+          "label": "Chassis_Ladder_Frame_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 20.3359
+        },
+        {
+          "name": "Mast_Truss_40x40x2_S355",
+          "label": "Mast_Truss_40x40x2_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 11.531
+        },
+        {
+          "name": "Mast_Backplate_6mm_S355",
+          "label": "Mast_Backplate_6mm_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 9.5473
+        },
+        {
+          "name": "EStop_Arch_and_Stanchions_S355",
+          "label": "EStop_Arch_and_Stanchions_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.801
+        },
+        {
+          "name": "Cup_Chamber_Subframe_S355",
+          "label": "Cup_Chamber_Subframe_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.6633
+        },
+        {
+          "name": "Portal_Pod_FR_S355",
+          "label": "Portal_Pod_FR_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Portal_Pod_FL_S355",
+          "label": "Portal_Pod_FL_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Portal_Pod_RR_S355",
+          "label": "Portal_Pod_RR_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Portal_Pod_RL_S355",
+          "label": "Portal_Pod_RL_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 6.7722
+        },
+        {
+          "name": "Transverse_Arch_Front_S355",
+          "label": "Transverse_Arch_Front_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.436
+        },
+        {
+          "name": "Transverse_Arch_Rear_S355",
+          "label": "Transverse_Arch_Rear_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 1.436
+        },
+        {
+          "name": "Skid_Plate_Front_S355",
+          "label": "Skid_Plate_Front_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.5856
+        },
+        {
+          "name": "Skid_Plate_Rear_S355",
+          "label": "Skid_Plate_Rear_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.5856
+        },
+        {
+          "name": "Battery_Cradle_Al5754",
+          "label": "Battery_Cradle_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 1.2135
+        },
+        {
+          "name": "Rear_IP65_Tray_Al5754",
+          "label": "Rear_IP65_Tray_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 0.8629
+        },
+        {
+          "name": "Front_IoT_Deck_Al5754",
+          "label": "Front_IoT_Deck_Al5754",
+          "material": "Al5754_H22",
+          "shape_material": "Al5754_H22_Aluminum",
+          "mass_kg": 1.2664
+        }
+      ]
+    },
+    {
+      "id": "08_Z_Carriage_and_Soil_Probe",
+      "title": "Z-Axis Carriage, Linear Blocks, Bronze Nut & Soil Core Probe",
+      "step_file": "fem_ready/step/08_Z_Carriage_and_Soil_Probe.step",
+      "step_size_kb": 594.6,
+      "fcstd_file": "fem_ready/fcstd/08_Z_Carriage_and_Soil_Probe.FCStd",
+      "fcstd_size_mb": 3.27,
+      "body_count": 8,
+      "compsolid_solids": 8,
+      "compsolid_faces": 498,
+      "valid_brep": true,
+      "total_mass_kg": 5.656,
+      "materials_kg": {
+        "AISI304": 1.201,
+        "Al7075_T6": 2.626,
+        "Bearing_100Cr6": 1.237,
+        "Bronze_RG7": 0.363,
+        "Hardox450": 0.227
+      },
+      "fem_materials": {
+        "Mat_AISI304": "1 solid(s)",
+        "Mat_Bearing_100Cr6": "4 solid(s)",
+        "Mat_Bronze_RG7": "1 solid(s)",
+        "Mat_Hardox450": "1 solid(s)",
+        "Mat_Al7075_T6_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 12.0,
+        "lc_min_mm": 2.5,
+        "order": "2nd (C3D10)",
+        "nodes": 70558,
+        "volumes": 38672
+      },
+      "bodies": [
+        {
+          "name": "Z_Carriage_and_NutBlock_Al7075",
+          "label": "Z_Carriage_and_NutBlock_Al7075",
+          "material": "Al7075_T6",
+          "shape_material": "Al7075_T6_Aluminum",
+          "mass_kg": 2.6261
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Upper_L_100Cr6",
+          "label": "Linear_Block_TGH15CA_Upper_L_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.3097
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Upper_R_100Cr6",
+          "label": "Linear_Block_TGH15CA_Upper_R_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.3097
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Lower_L_100Cr6",
+          "label": "Linear_Block_TGH15CA_Lower_L_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.309
+        },
+        {
+          "name": "Linear_Block_TGH15CA_Lower_R_100Cr6",
+          "label": "Linear_Block_TGH15CA_Lower_R_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.309
+        },
+        {
+          "name": "Leadscrew_Nut_TR20x4_Bronze",
+          "label": "Leadscrew_Nut_TR20x4_Bronze",
+          "material": "Bronze_RG7",
+          "shape_material": "CuSn7Zn4Pb7_Bronze",
+          "mass_kg": 0.3635
+        },
+        {
+          "name": "Soil_Probe_Tube_60x40x2_AISI304",
+          "label": "Soil_Probe_Tube_60x40x2_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 1.2014
+        },
+        {
+          "name": "Cutting_Tip_Beveled_Hardox450",
+          "label": "Cutting_Tip_Beveled_Hardox450",
+          "material": "Hardox450",
+          "shape_material": "Hardox450_Wear_Steel",
+          "mass_kg": 0.2272
+        }
+      ]
+    },
+    {
+      "id": "09_Drive_Axle_Hub_Adapter_FR",
+      "title": "Single-Corner FR Drive Axle (C45) & SM12 Wheel Adapter Hub (S355)",
+      "step_file": "fem_ready/step/09_Drive_Axle_Hub_Adapter_FR.step",
+      "step_size_kb": 40.1,
+      "fcstd_file": "fem_ready/fcstd/09_Drive_Axle_Hub_Adapter_FR.FCStd",
+      "fcstd_size_mb": 0.53,
+      "body_count": 2,
+      "compsolid_solids": 2,
+      "compsolid_faces": 35,
+      "valid_brep": true,
+      "total_mass_kg": 3.158,
+      "materials_kg": {
+        "C45_Steel": 0.767,
+        "S355J2H": 2.391
+      },
+      "fem_materials": {
+        "Mat_S355J2H": "1 solid(s)",
+        "Mat_C45_Steel_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 8.0,
+        "lc_min_mm": 2.0,
+        "order": "2nd (C3D10)",
+        "nodes": 10944,
+        "volumes": 5808
+      },
+      "bodies": [
+        {
+          "name": "Drive_Axle_FR_C45",
+          "label": "Drive_Axle_FR_fi25_C45",
+          "material": "C45_Steel",
+          "shape_material": "C45_Shaft_Steel",
+          "mass_kg": 0.7671
+        },
+        {
+          "name": "Hub_SM12_Adapter_FR_S355",
+          "label": "Hub_SM12_Adapter_FR_fi150_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.3909
+        }
+      ]
+    },
+    {
+      "id": "10_Plunger_Drive_Assembly",
+      "title": "Coaxial Soil-Ejector Plunger Drive Assembly",
+      "step_file": "fem_ready/step/10_Plunger_Drive_Assembly.step",
+      "step_size_kb": 186.1,
+      "fcstd_file": "fem_ready/fcstd/10_Plunger_Drive_Assembly.FCStd",
+      "fcstd_size_mb": 4.86,
+      "body_count": 9,
+      "compsolid_solids": 9,
+      "compsolid_faces": 153,
+      "valid_brep": true,
+      "total_mass_kg": 1.201,
+      "materials_kg": {
+        "AISI304": 0.499,
+        "Al6061_T6": 0.537,
+        "EN_GJL200": 0.083,
+        "POM_C": 0.081
+      },
+      "fem_materials": {
+        "Mat_AISI304": "4 solid(s)",
+        "Mat_EN_GJL200": "2 solid(s)",
+        "Mat_POM_C": "1 solid(s)",
+        "Mat_Al6061_T6_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 10.0,
+        "lc_min_mm": 1.2,
+        "order": "2nd (C3D10)",
+        "nodes": 98406,
+        "volumes": 49405
+      },
+      "bodies": [
+        {
+          "name": "Plunger_Drive_Tower_Al6061",
+          "label": "Plunger_Drive_Tower_Al6061",
+          "material": "Al6061_T6",
+          "shape_material": "Al6061_T6_Aluminum",
+          "mass_kg": 0.4476
+        },
+        {
+          "name": "Plunger_Guide_Rod_Left_AISI304",
+          "label": "Plunger_Guide_Rod_Left_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.0815
+        },
+        {
+          "name": "Plunger_Guide_Rod_Right_AISI304",
+          "label": "Plunger_Guide_Rod_Right_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.0815
+        },
+        {
+          "name": "Plunger_KFL08_Lower_GJL200",
+          "label": "Plunger_KFL08_Lower_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.0417
+        },
+        {
+          "name": "Plunger_KFL08_Upper_GJL200",
+          "label": "Plunger_KFL08_Upper_GJL200",
+          "material": "EN_GJL200",
+          "shape_material": "EN_GJL200_Cast_Iron",
+          "mass_kg": 0.0417
+        },
+        {
+          "name": "Leadscrew_TR8x2_Simplified_AISI304",
+          "label": "Leadscrew_TR8x2_Simplified_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.117
+        },
+        {
+          "name": "Plunger_Crosshead_Al6061",
+          "label": "Plunger_Crosshead_Al6061",
+          "material": "Al6061_T6",
+          "shape_material": "Al6061_T6_Aluminum",
+          "mass_kg": 0.0896
+        },
+        {
+          "name": "Plunger_Push_Rods_AISI304",
+          "label": "Plunger_Push_Rods_AISI304",
+          "material": "AISI304",
+          "shape_material": "AISI304_Stainless_Steel",
+          "mass_kg": 0.2194
+        },
+        {
+          "name": "Plunger_Head_and_Wiper_POM_C",
+          "label": "Plunger_Head_and_Wiper_POM_C",
+          "material": "POM_C",
+          "shape_material": "POM_C_Acetal",
+          "mass_kg": 0.0814
+        }
+      ]
+    },
+    {
+      "id": "11_Measuring_Cup_Shuttle_Assembly",
+      "title": "Measuring Cup Chamber Subframe, MGN12H Shuttle, Load Cell & ASA Cup",
+      "step_file": "fem_ready/step/11_Measuring_Cup_Shuttle_Assembly.step",
+      "step_size_kb": 444.8,
+      "fcstd_file": "fem_ready/fcstd/11_Measuring_Cup_Shuttle_Assembly.FCStd",
+      "fcstd_size_mb": 2.25,
+      "body_count": 8,
+      "compsolid_solids": 8,
+      "compsolid_faces": 422,
+      "valid_brep": true,
+      "total_mass_kg": 3.442,
+      "materials_kg": {
+        "ASA": 0.26,
+        "Al6061_T6": 0.081,
+        "Al7075_T6": 0.029,
+        "Bearing_100Cr6": 0.408,
+        "S355J2H": 2.663
+      },
+      "fem_materials": {
+        "Mat_Bearing_100Cr6": "3 solid(s)",
+        "Mat_Al6061_T6": "1 solid(s)",
+        "Mat_Al7075_T6": "1 solid(s)",
+        "Mat_ASA": "2 solid(s)",
+        "Mat_S355J2H_Default": "Default (remaining)"
+      },
+      "gmsh": {
+        "lc_max_mm": 10.0,
+        "lc_min_mm": 2.5,
+        "order": "2nd (C3D10)",
+        "nodes": 50874,
+        "volumes": 27442
+      },
+      "bodies": [
+        {
+          "name": "Cup_Chamber_Subframe_S355",
+          "label": "Cup_Chamber_Subframe_6mm_S355",
+          "material": "S355J2H",
+          "shape_material": "S355J2H_Structural_Steel",
+          "mass_kg": 2.6633
+        },
+        {
+          "name": "Linear_Rail_MGN12H_100Cr6",
+          "label": "Linear_Rail_MGN12H_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.2541
+        },
+        {
+          "name": "Linear_Block_MGN12H_Left_100Cr6",
+          "label": "Linear_Block_MGN12H_Left_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.0772
+        },
+        {
+          "name": "Linear_Block_MGN12H_Right_100Cr6",
+          "label": "Linear_Block_MGN12H_Right_100Cr6",
+          "material": "Bearing_100Cr6",
+          "shape_material": "100Cr6_Bearing_Steel",
+          "mass_kg": 0.0772
+        },
+        {
+          "name": "Cup_Sled_Al6061",
+          "label": "Cup_Sled_Al6061",
+          "material": "Al6061_T6",
+          "shape_material": "Al6061_T6_Aluminum",
+          "mass_kg": 0.0805
+        },
+        {
+          "name": "Load_Cell_NA27_5kg_Al7075",
+          "label": "Load_Cell_NA27_5kg_Al7075",
+          "material": "Al7075_T6",
+          "shape_material": "Al7075_T6_Aluminum",
+          "mass_kg": 0.0292
+        },
+        {
+          "name": "Measuring_Cup_ASA",
+          "label": "Measuring_Cup_ASA",
+          "material": "ASA",
+          "shape_material": "ASA_Thermoplastic",
+          "mass_kg": 0.2018
+        },
+        {
+          "name": "Cup_Dump_Flap_ASA",
+          "label": "Cup_Dump_Flap_ASA",
+          "material": "ASA",
+          "shape_material": "ASA_Thermoplastic",
+          "mass_kg": 0.0582
+        }
+      ]
+    }
+  ]
+}

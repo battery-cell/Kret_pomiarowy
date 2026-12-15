@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "b1286e4a-61d3-4cde-8a53-43c13d890803"
+  Name: "POM_C_Acetal"
+  Description: "POM-C Acetal Copolymer — ISO 29988 low-friction engineering polymer (soil ejector plunger head & wiper spacer)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "1410 kg/m^3"
+    PoissonRatio: "0.35"
+    ShearModulus: "1037 MPa"
+    UltimateTensileStrength: "65 MPa"
+    YieldStrength: "65 MPa"
+    YoungsModulus: "2800 MPa"

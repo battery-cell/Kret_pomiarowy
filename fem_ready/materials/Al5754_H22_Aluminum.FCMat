@@ -1,0 +1,15 @@
+﻿---
+# File created by FreeCAD 27.1.0 Revision: 20261013 (Git shallow)
+General:
+  UUID: "d8162883-2d94-437e-b6bf-3d4a3861bdbd"
+  Name: "Al5754_H22_Aluminum"
+  Description: "EN AW-5754-H22 Aluminum Alloy — EN 485-2 H22 marine-grade aluminum sheet (battery cradle, rear IP65 tray, front IoT deck)"
+Models:
+  Linear Elastic:
+    UUID: "7b561d1d-fb9b-44f6-9da9-56a4f74d7536"
+    Density: "2670 kg/m^3"
+    PoissonRatio: "0.33"
+    ShearModulus: "26,3158 GPa"
+    UltimateTensileStrength: "220 MPa"
+    YieldStrength: "130 MPa"
+    YoungsModulus: "70 GPa"
