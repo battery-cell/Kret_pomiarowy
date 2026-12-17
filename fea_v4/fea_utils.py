@@ -253,6 +253,77 @@ def parse_inp_material_elsets(inp_path):
     return mat_elems
 
 
+def attach_material_mesh_groups(analysis):
+    """Szybka ścieżka przypisania materiałów: grupy siatki zamiast geometrycznego szukania.
+
+    Gmsh zapisuje w siatce grupy objętościowe "Solid1".."SolidN" (po jednej na bryłę).
+    FreeCAD (meshtools.get_femmesh_groupdata_sets_by_name) bierze elementy materiału z grupy,
+    której nazwa zaczyna się od "<Name materiału>_". Składamy więc takie grupy z gotowych grup
+    brył; materiał z References=[] dostaje bryły nieprzypisane innym materiałom.
+    Gdy czegoś brakuje, nic nie zmieniamy i FreeCAD idzie dawną, wolną drogą.
+    """
+    from femtools.femutils import is_of_type
+    mats = [o for o in analysis.Group if is_of_type(o, "Fem::MaterialCommon")]
+    meshes = [o for o in analysis.Group if o.isDerivedFrom("Fem::FemMeshObject")]
+    if not mats or len(meshes) != 1:
+        return False
+    mesh_obj = meshes[0]
+    fm = mesh_obj.FemMesh
+    solid_groups = {fm.getGroupName(g): g for g in fm.Groups
+                    if fm.getGroupElementType(g) == "Volume" and fm.getGroupName(g).startswith("Solid")}
+    if not solid_groups:
+        return False
+    claimed, plan, rest_mats = set(), [], []
+    for m in mats:
+        subs = [sub for _, subs_ in m.References for sub in subs_]
+        if not subs:
+            rest_mats.append(m)
+            continue
+        if any(sub not in solid_groups for sub in subs):
+            return False
+        plan.append((m, subs))
+        claimed.update(subs)
+    if len(rest_mats) > 1:
+        return False
+    if rest_mats:
+        rest = sorted(set(solid_groups) - claimed, key=lambda n: int(n[5:]))
+        plan.append((rest_mats[0], rest))
+    # usuń stare grupy materiałów (np. z poprzedniego przebiegu)
+    mat_prefixes = tuple(m.Name + "_" for m in mats)
+    for g in list(fm.Groups):
+        if fm.getGroupName(g).startswith(mat_prefixes):
+            fm.removeGroup(g)
+    total = 0
+    for m, subs in plan:
+        elems = []
+        for sub in subs:
+            elems.extend(fm.getGroupElements(solid_groups[sub]))
+        gid = fm.addGroup(f"{m.Name}_kpmat", "Volume")
+        fm.addGroupElements(gid, elems)
+        total += len(elems)
+    if total != fm.VolumeCount:
+        return False
+    mesh_obj.FemMesh = fm
+    return True
+
+
+class _skip_z88_material_elements:
+    """MeshSetsGetter.get_materials_elements liczy zbiory tylko dla solvera Z88 (w FreeCAD 26.3
+    używa ich wyłącznie femsolver/z88/write_material.py), a kosztuje ~13 s geometrycznego szukania.
+    Na czas zapisu pliku CalculiX zastępujemy ją pustą funkcją."""
+
+    def __enter__(self):
+        from femmesh import meshsetsgetter
+        self._cls = meshsetsgetter.MeshSetsGetter
+        self._orig = self._cls.get_materials_elements
+        self._cls.get_materials_elements = lambda _self: None
+        return self
+
+    def __exit__(self, *exc):
+        self._cls.get_materials_elements = self._orig
+        return False
+
+
 def run_ccx_analysis(doc, analysis, solver, work_dir, add_rf_print=True):
     """Write .inp, optionally inject total reaction print, run CalculiX, and load results."""
     configure_parallel_fem(12)
@@ -273,9 +344,16 @@ def run_ccx_analysis(doc, analysis, solver, work_dir, add_rf_print=True):
     if msg:
         raise RuntimeError(f"CalculiX prerequisite error ({analysis.Name}): {msg}")
 
+    use_groups = os.environ.get("KP_FAST_MESHSETS", "1") != "0"
+    groups_ok = attach_material_mesh_groups(analysis) if use_groups else False
     t_w0 = time.time()
-    fea.write_inp_file()
+    if use_groups:
+        with _skip_z88_material_elements():
+            fea.write_inp_file()
+    else:
+        fea.write_inp_file()
     t_write = time.time() - t_w0
+    print(f"KP_WRITE {analysis.Name} {t_write:.1f}s groups={groups_ok}", flush=True)
     inp_path = fea.inp_file_name
 
     # Inject total reaction force output into .dat for static equilibrium audit
